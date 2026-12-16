@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">声振层析</string>
+    <style name="Theme.BoxVibroScanner" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#F5F5F7</item>
+        <item name="android:navigationBarColor">#F5F5F7</item>
+        <item name="android:windowBackground">#F5F5F7</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

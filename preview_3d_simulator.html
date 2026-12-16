@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>盒内声振层析仪 - 3D 交互预览与算法沙盒</title>
+<style>
+  :root {
+    --bg: #070B14;
+    --card: #101829;
+    --border: #1E2D4A;
+    --cyan: #00E5FF;
+    --emerald: #00E676;
+    --amber: #FFB300;
+    --magma: #FF3D71;
+    --violet: #7C4DFF;
+    --text: #F0F5FF;
+    --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 18px; }
+  .shell { width: 100%; max-width: 980px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .shell { grid-template-columns: 1fr; } }
+  .header { width: 100%; max-width: 980px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .header h1 { font-size: 22px; color: var(--text); }
+  .header p { font-size: 13px; color: var(--cyan); margin-top: 3px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px; }
+  canvas#stage3d { width: 100%; height: 430px; background: radial-gradient(circle at 50% 52%, rgba(0,229,255,0.11), #060A12 72%); border-radius: 12px; cursor: grab; display: block; }
+  canvas#waveHud { width: 100%; height: 74px; background: #0A1020; border: 1px solid rgba(0,229,255,0.25); border-radius: 10px; margin-top: 10px; display: block; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .btn { border: 1px solid var(--border); background: #17223B; color: var(--text); padding: 9px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+  .btn:hover { border-color: var(--cyan); }
+  .btn.active { background: var(--cyan); color: #041019; border-color: var(--cyan); }
+  .btn.primary { background: linear-gradient(135deg, #00E5FF, #00B0FF); color: #041019; border: none; width: 100%; padding: 11px; font-size: 14px; }
+  .btn.violet { background: var(--violet); color: #fff; border: none; }
+  .step-pill { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: rgba(0,229,255,0.15); color: var(--cyan); margin-bottom: 8px; }
+  .guide-box { background: #152038; border-radius: 10px; padding: 11px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; color: #E2E8F0; }
+  .wall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0; }
+  .wall-chip { padding: 7px; border-radius: 8px; background: #141E33; border: 1px solid #243556; text-align: center; font-size: 12px; color: var(--muted); }
+  .wall-chip.target { border-color: var(--amber); color: var(--amber); }
+  .wall-chip.done { border-color: var(--emerald); background: rgba(0,230,118,0.14); color: var(--emerald); font-weight: 700; }
+  .metric-big { font-size: 21px; font-weight: 800; color: var(--emerald); margin: 4px 0; }
+  .metric-sub { font-size: 14px; font-weight: 700; color: var(--cyan); margin-bottom: 8px; }
+  .kv-list { font-size: 13px; color: #CBD5E1; line-height: 1.75; }
+  select { width: 100%; padding: 9px; border-radius: 9px; background: #17223B; color: #fff; border: 1px solid #2B3C63; margin-bottom: 10px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>盒内声振层析仪 · 3D 翻转指引与物理反演预览台</h1>
+      <p>与原生 Android App 同源坐标系：三步翻转贴盒 · 六面碰撞点亮 · 三维质量热力云透视</p>
+    </div>
+    <div class="tabs">
+      <button id="tabGuide" class="btn active" onclick="setMode('GUIDANCE')">① 3D 三步摇晃动画指引</button>
+      <button id="tabResult" class="btn" onclick="setMode('RESULT')">② 3D 质量分布层析透视</button>
+    </div>
+  </div>
+
+  <div class="shell">
+    <div class="card">
+      <canvas id="stage3d"></canvas>
+      <canvas id="waveHud"></canvas>
+    </div>
+
+    <div class="card" id="rightPanel">
+      <div id="guideControls">
+        <span class="step-pill" id="stepTitle">第 1/3 步：贴【顶面】· 左右摇晃</span>
+        <div class="guide-box" id="stepDesc">
+          将盒子正立（封面朝向自己，【顶面】朝上），手机屏幕朝上平贴在【顶面】中央，先触发声振脉冲，再沿左右箭头水平往复摇晃。
+        </div>
+
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button class="btn active" id="btnStep0" onclick="selectStep(0)" style="flex:1;">第1步:贴顶面</button>
+          <button class="btn" id="btnStep1" onclick="selectStep(1)" style="flex:1;">第2步:翻正面</button>
+          <button class="btn" id="btnStep2" onclick="selectStep(2)" style="flex:1;">第3步:翻右面</button>
+        </div>
+
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button class="btn" onclick="triggerSonar()" style="flex:1;">🔊 演示马达+声呐波纹</button>
+          <button class="btn violet" onclick="simulateWallHit()" style="flex:1;">💥 模拟一次撞壁点亮</button>
+        </div>
+
+        <p style="font-size:12px; color:var(--muted); margin-top:6px;">六面碰撞点亮状态（满 3 次即点亮）：</p>
+        <div class="wall-grid" id="wallGrid"></div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+        <p style="font-size:13px; color:var(--cyan); font-weight:700; margin-bottom:8px;">快速运行完整三步六面物理反演：</p>
+        <select id="presetSelect" onchange="applyPreset()">
+          <option value="figurine">测试对象 1：偏心手办摆件 (85g · 底座重顶部轻)</option>
+          <option value="ball">测试对象 2：高密度实心钢球 (130g · 三轴全向滚动)</option>
+          <option value="cylinder">测试对象 3：圆柱体金属罐 (70g · 轴向平拍/径向滚动)</option>
+          <option value="multi">测试对象 4：双组件盲盒散件包 (48g · 多峰异步碰撞)</option>
+        </select>
+        <button class="btn primary" onclick="autoPlayFullScan()">▶ 自动演示完整三步翻转扫描并生成 3D 层析图</button>
+      </div>
+
+      <div id="resultControls" style="display:none;">
+        <span class="step-pill">六面声振层析三维重建报告</span>
+        <select id="presetSelect2" onchange="document.getElementById('presetSelect').value=this.value; applyPreset();">
+          <option value="figurine">当前对象：偏心手办摆件 (真值 85g)</option>
+          <option value="ball">当前对象：高密度实心钢球 (真值 130g)</option>
+          <option value="cylinder">当前对象：圆柱体金属罐 (真值 70g)</option>
+          <option value="multi">当前对象：双组件盲盒散件包 (真值 48g)</option>
+        </select>
+        <div class="metric-big" id="resMass">估算质量: 84.6 g (区间 73 ~ 96 g)</div>
+        <div class="metric-sub" id="resShape">推断形态: 不对称异形体 / 手办摆件 (置信度 92%)</div>
+        <div class="kv-list" id="resDetails"></div>
+        <button class="btn" style="width:100%; margin-top:14px;" onclick="setMode('GUIDANCE')">← 返回三步动画指引视图</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const WALLS = [
+  { id: 0, short: "左", label: "左壁 (-X)", v: [0,3,7,4] },
+  { id: 1, short: "右", label: "右壁 (+X)", v: [1,2,6,5] },
+  { id: 2, short: "正(封面)", label: "正壁 (-Y)", v: [0,1,5,4] },
+  { id: 3, short: "背", label: "背壁 (+Y)", v: [3,2,6,7] },
+  { id: 4, short: "底", label: "底壁 (-Z)", v: [0,1,2,3] },
+  { id: 5, short: "顶", label: "顶壁 (+Z)", v: [4,5,6,7] }
+];
+
+const STEPS = [
+  { title: "第 1/3 步：贴【顶面】· 左右摇晃", desc: "盒子正立（封面朝自己，【顶面】朝上），手机屏幕朝上平贴【顶面】，沿屏幕左右箭头水平往复摇晃，点亮左壁与右壁。", probed: 5, neg: 0, pos: 1, axis: 0, rx: 0, ry: 0 },
+  { title: "第 2/3 步：翻贴【正面】· 前后推拉", desc: "将盒子向后仰倒 90° 使【正面(封面)】朝上，手机平贴【正面】，顺手机长边前后水平推拉，点亮底壁与顶壁。", probed: 2, neg: 4, pos: 5, axis: 1, rx: -90, ry: 0 },
+  { title: "第 3/3 步：侧贴【右面】· 前后推拉", desc: "将盒子从正立向左横倒 90°（封面仍朝自己，【右面】朝上），手机平贴【右面】，顺手机长边前后推拉，点亮正壁与背壁。", probed: 1, neg: 2, pos: 3, axis: 1, rx: 0, ry: -90 }
+];
+
+const PRESETS = {
+  figurine: { mass: 84.6, range: [73, 96], dim: [4.8, 4.5, 8.6], com: [0.2, -0.2, -1.9], comNorm: [0.08, -0.1, -0.46], shape: "ASYMMETRIC", shapeCn: "不对称异形体 / 手办摆件", conf: 92, mat: "中等硬度 (PVC手办 / 树脂)", fill: 30, note: "底壁 (-Z) 碰撞呈宽脉冲平拍，顶壁 (+Z) 呈窄脉冲点撞；六面陀螺仪力矩定位重心明显下沉 (-1.9 cm)。" },
+  ball:     { mass: 129.2, range: [112, 146], dim: [4.2, 4.2, 4.2], com: [0.0, 0.0, 0.0], comNorm: [0, 0, 0], shape: "SPHERE", shapeCn: "球体 / 类球体", conf: 96, mat: "硬质高弹 (金属 / 硬塑)", fill: 12, note: "X/Y/Z 三轴在微倾角下均出现连续滚动声纹理，六面撞击均为高频脆性点接触，三维重心居中。" },
+  cylinder: { mass: 69.5, range: [60, 79], dim: [4.6, 4.6, 8.2], com: [0.0, 0.0, -0.2], comNorm: [0, 0, -0.05], shape: "CYLINDER", shapeCn: "圆柱体 / 柱状物", conf: 90, mat: "硬质高弹 (金属罐体)", fill: 28, note: "X 与 Y 径向呈低摩擦滚动特征，Z 轴端面呈突破静摩擦后的空气膜平拍特征。" },
+  multi:    { mass: 47.8, range: [40, 56], dim: [4.1, 4.2, 5.5], com: [-0.3, 0.2, -0.5], comNorm: [-0.15, 0.12, -0.18], shape: "MULTI", shapeCn: "多组件 / 散装多件", conf: 89, mat: "中等硬度 (多独立组件)", fill: 15, note: "单次半周期摇晃内持续检出间隔 35~50 ms 的异步双脉冲撞击，判定包含 2 个以上独立活动件。" }
+};
+
+let mode = 'GUIDANCE';
+let stepIdx = 0;
+let animRx = 0, animRy = 0;
+let camYaw = -28, camPitch = 25;
+let sonarTimer = 0;
+let hitCounts = [0,0,0,0,0,0];
+let wallFlash = [0,0,0,0,0,0];
+let hitToggle = false;
+let activePreset = 'figurine';
+let voxels = [];
+const boxDim = [7.5, 7.5, 11.0];
+
+const canvas = document.getElementById('stage3d');
+const ctx = canvas.getContext('2d');
+const wCanvas = document.getElementById('waveHud');
+const wCtx = wCanvas.getContext('2d');
+let imuWave = new Array(130).fill(0);
+let micWave = new Array(130).fill(0);
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * dpr;
+  canvas.height = canvas.clientHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  wCanvas.width = wCanvas.clientWidth * dpr;
+  wCanvas.height = wCanvas.clientHeight * dpr;
+  wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+let dragging = false, lx = 0, ly = 0;
+canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  camYaw += (e.clientX - lx) * 0.45;
+  camPitch = Math.max(-65, Math.min(75, camPitch + (e.clientY - ly) * 0.35));
+  lx = e.clientX; ly = e.clientY;
+});
+canvas.addEventListener('pointerup', () => dragging = false);
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('tabGuide').classList.toggle('active', m === 'GUIDANCE');
+  document.getElementById('tabResult').classList.toggle('active', m === 'RESULT');
+  document.getElementById('guideControls').style.display = m === 'GUIDANCE' ? 'block' : 'none';
+  document.getElementById('resultControls').style.display = m === 'RESULT' ? 'block' : 'none';
+  if (m === 'RESULT') buildVoxels();
+}
+
+function selectStep(idx) {
+  stepIdx = idx;
+  [0,1,2].forEach(i => document.getElementById('btnStep'+i).classList.toggle('active', i === idx));
+  document.getElementById('stepTitle').textContent = STEPS[idx].title;
+  document.getElementById('stepDesc').textContent = STEPS[idx].desc;
+  renderWallChips();
+}
+
+function triggerSonar() { sonarTimer = 1.4; }
+
+function simulateWallHit() {
+  const st = STEPS[stepIdx];
+  const wId = hitToggle ? st.pos : st.neg;
+  hitToggle = !hitToggle;
+  hitCounts[wId] = Math.min(3, hitCounts[wId] + 1);
+  wallFlash[wId] = 1.0;
+  imuWave[imuWave.length - 1] = (wId === st.pos ? 0.92 : -0.92);
+  micWave[micWave.length - 1] = 0.95;
+  renderWallChips();
+}
+
+function renderWallChips() {
+  const st = STEPS[stepIdx];
+  const grid = document.getElementById('wallGrid');
+  grid.innerHTML = WALLS.map(w => {
+    const c = hitCounts[w.id];
+    const cls = c >= 3 ? 'wall-chip done' : ((w.id === st.neg || w.id === st.pos) ? 'wall-chip target' : 'wall-chip');
+    return `<div class="${cls}">${w.short}: ${c}/3 ${c>=3?'✓':''}</div>`;
+  }).join('');
+}
+
+function applyPreset() {
+  activePreset = document.getElementById('presetSelect').value;
+  document.getElementById('presetSelect2').value = activePreset;
+  const p = PRESETS[activePreset];
+  document.getElementById('resMass').textContent = `估算质量: ${p.mass.toFixed(1)} g  (区间 ${p.range[0]} ~ ${p.range[1]} g)`;
+  document.getElementById('resShape').textContent = `推断形态: ${p.shapeCn}  (置信度 ${p.conf}%)`;
+  document.getElementById('resDetails').innerHTML =
+    `• <b>三维尺寸包络</b>: ${p.dim[0]} × ${p.dim[1]} × ${p.dim[2]} cm (占盒填充率 ${p.fill}%)<br>` +
+    `• <b>三维重心偏移</b>: X=${p.com[0]>=0?'+':''}${p.com[0]} cm, Y=${p.com[1]>=0?'+':''}${p.com[1]} cm, Z=${p.com[2]>=0?'+':''}${p.com[2]} cm<br>` +
+    `• <b>材质声学刚度</b>: ${p.mat}<br>` +
+    `• <b>六面反演依据</b>: ${p.note}`;
+  buildVoxels();
+}
+
+function buildVoxels() {
+  const p = PRESETS[activePreset];
+  voxels = [];
+  const N = 10;
+  const [lx, ly, lz] = boxDim;
+  const [dx, dy, dz] = p.dim;
+  const oc = [p.com[0]*0.25, p.com[1]*0.25, -0.32*(lz-dz) + p.com[2]*0.15];
+  let maxD = 1e-5;
+  for (let iz=0; iz<N; iz++) {
+    const z = -lz/2 + lz*(iz+0.5)/N;
+    for (let iy=0; iy<N; iy++) {
+      const y = -ly/2 + ly*(iy+0.5)/N;
+      for (let ix=0; ix<N; ix++) {
+        const x = -lx/2 + lx*(ix+0.5)/N;
+        const nx = (x - oc[0]) / (dx*0.5);
+        const ny = (y - oc[1]) / (dy*0.5);
+        const nz = (z - oc[2]) / (dz*0.5);
+        let dist = 0;
+        if (p.shape === 'SPHERE') dist = Math.hypot(nx, ny, nz);
+        else if (p.shape === 'CYLINDER') dist = Math.max(Math.abs(nz), Math.hypot(nx, ny));
+        else if (p.shape === 'ASYMMETRIC') {
+          const taper = Math.max(0.42, Math.min(1.35, 1.0 - 0.40 * nz));
+          dist = Math.max(Math.abs(nz), Math.hypot(nx, ny) / taper);
+        } else {
+          const d1 = Math.hypot(nx+0.42, ny+0.22, nz+0.2)/0.62;
+          const d2 = Math.hypot(nx-0.44, ny-0.25, nz-0.15)/0.52;
+          dist = Math.min(d1, d2);
+        }
+        const mask = 1 / (1 + Math.exp(5.5 * (dist - 1.02)));
+        const bias = Math.exp(1.35 * (nx*p.comNorm[0] + ny*p.comNorm[1] + nz*p.comNorm[2]));
+        const d = mask * bias;
+        if (d > maxD) maxD = d;
+        voxels.push({ x, y, z, d });
+      }
+    }
+  }
+  voxels.forEach(v => v.d /= maxD);
+}
+
+async function autoPlayFullScan() {
+  setMode('GUIDANCE');
+  hitCounts = [0,0,0,0,0,0];
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let s = 0; s < 3; s++) {
+    selectStep(s);
+    await sleep(650);
+    triggerSonar();
+    await sleep(750);
+    for (let h = 0; h < 6; h++) {
+      simulateWallHit();
+      await sleep(220);
+    }
+    await sleep(350);
+  }
+  applyPreset();
+  setMode('RESULT');
+}
+
+function projWorld(wx, wy, wz, cx, cy, sc) {
+  const yaw = camYaw * Math.PI / 180;
+  const pitch = camPitch * Math.PI / 180;
+  const x1 = wx * Math.cos(yaw) - wy * Math.sin(yaw);
+  const y1 = wx * Math.sin(yaw) + wy * Math.cos(yaw);
+  const camY = wz * Math.cos(pitch) - y1 * Math.sin(pitch);
+  const camZ = wz * Math.sin(pitch) + y1 * Math.cos(pitch);
+  const persp = 42 / Math.max(12, 42 + camZ * 0.45);
+  return { sx: cx + x1 * sc * persp, sy: cy - camY * sc * persp, depth: camZ };
+}
+
+function projBox(bx, by, bz, shiftX, shiftY, rxDeg, ryDeg, cx, cy, sc) {
+  const rx = rxDeg * Math.PI / 180, ry = ryDeg * Math.PI / 180;
+  const y1 = by * Math.cos(rx) - bz * Math.sin(rx);
+  const z1 = by * Math.sin(rx) + bz * Math.cos(rx);
+  const wx = bx * Math.cos(ry) + z1 * Math.sin(ry) + shiftX;
+  const wy = y1 + shiftY;
+  const wz = -bx * Math.sin(ry) + z1 * Math.cos(ry);
+  return projWorld(wx, wy, wz, cx, cy, sc);
+}
+
+function boxCorners(lx, ly, lz) {
+  const hx=lx/2, hy=ly/2, hz=lz/2;
+  return [
+    [-hx,-hy,-hz],[hx,-hy,-hz],[hx,hy,-hz],[-hx,hy,-hz],
+    [-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]
+  ];
+}
+
+function heatRgba(t) {
+  const a = (0.16 + 0.68 * t * t).toFixed(2);
+  if (t < 0.45) { const k=t/0.45; return `rgba(0,${Math.round(180+50*k)},${Math.round(255-120*k)},${a})`; }
+  if (t < 0.75) { const k=(t-0.45)/0.3; return `rgba(${Math.round(255*k)},${Math.round(230-40*k)},${Math.round(135*(1-k))},${a})`; }
+  const k=(t-0.75)/0.25; return `rgba(255,${Math.round(190*(1-k))},${Math.round(95*k)},${a})`;
+}
+
+let t0 = performance.now();
+function loop(now) {
+  const t = (now - t0) * 0.001;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  ctx.clearRect(0, 0, W, H);
+
+  const st = STEPS[stepIdx];
+  animRx += (st.rx - animRx) * 0.12;
+  animRy += (st.ry - animRy) * 0.12;
+  for (let i=0; i<6; i++) wallFlash[i] *= 0.88;
+  if (sonarTimer > 0) sonarTimer = Math.max(0, sonarTimer - 0.016);
+
+  const sc = Math.min(W, H) * 0.50 / 11.0;
+  const cx = W * 0.5, cy = H * 0.54;
+  const [lx, ly, lz] = boxDim;
+
+  if (mode === 'GUIDANCE') {
+    const osc = Math.sin(t * 6.5) * 1.15;
+    const shX = st.axis === 0 ? osc : 0;
+    const shY = st.axis === 1 ? osc : 0;
+    const pts = boxCorners(lx, ly, lz).map(c => projBox(c[0], c[1], c[2], shX, shY, animRx, animRy, cx, cy, sc));
+
+    const sorted = WALLS.map(w => ({
+      w, avg: w.v.reduce((s, idx) => s + pts[idx].depth, 0) / 4
+    })).sort((a,b) => b.avg - a.avg);
+
+    const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+    for (const {w} of sorted) {
+      ctx.beginPath();
+      w.v.forEach((vi, k) => k===0 ? ctx.moveTo(pts[vi].sx, pts[vi].sy) : ctx.lineTo(pts[vi].sx, pts[vi].sy));
+      ctx.closePath();
+      const fl = wallFlash[w.id];
+      const isProbed = w.id === st.probed;
+      const isTarget = w.id === st.neg || w.id === st.pos;
+      const done = hitCounts[w.id] >= 3;
+      ctx.fillStyle = fl > 0.1 ? `rgba(0,255,200,${0.3+0.6*fl})`
+        : isProbed ? `rgba(0,229,255,${0.22+0.16*pulse})`
+        : isTarget ? `rgba(255,179,0,${0.14+0.12*pulse})`
+        : done ? `rgba(0,230,118,0.18)` : `rgba(100,140,210,0.09)`;
+      ctx.fill();
+      ctx.lineWidth = (isProbed || fl > 0.1) ? 3.2 : 1.7;
+      ctx.strokeStyle = fl > 0.1 ? '#fff' : isProbed ? '#00E5FF' : isTarget ? '#FFC400' : done ? '#00E676' : 'rgba(0,200,255,0.45)';
+      ctx.stroke();
+
+      const fcx = w.v.reduce((s, vi) => s + pts[vi].sx, 0) / 4;
+      const fcy = w.v.reduce((s, vi) => s + pts[vi].sy, 0) / 4;
+      ctx.fillStyle = isProbed ? '#B4FFFF' : done ? '#78FFB4' : isTarget ? '#FFDC78' : 'rgba(210,225,250,0.75)';
+      ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      const label = isProbed ? `贴此面:${w.short}` : isTarget ? `${w.short} ${hitCounts[w.id]}/3` : done ? `${w.short} ✓` : w.short;
+      ctx.fillText(label, fcx, fcy + 4);
+    }
+
+    // Docked virtual smartphone on top face
+    const topZ = stepIdx === 0 ? lz/2 : stepIdx === 1 ? ly/2 : lx/2;
+    const phPts = [[-2.1,-4.2],[2.1,-4.2],[2.1,4.2],[-2.1,4.2]].map(p => projWorld(p[0]+shX, p[1]+shY, topZ+0.35, cx, cy, sc));
+    ctx.beginPath();
+    phPts.forEach((p,k) => k===0 ? ctx.moveTo(p.sx,p.sy) : ctx.lineTo(p.sx,p.sy));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0,230,118,0.42)';
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#00FFA0';
+    ctx.stroke();
+    const pcx = phPts.reduce((s,p)=>s+p.sx,0)/4, pcy = phPts.reduce((s,p)=>s+p.sy,0)/4;
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px "Microsoft YaHei", sans-serif';
+    ctx.fillText('手机平贴此面 ✓', pcx, pcy + 4);
+
+    // Sonar ripples
+    if (sonarTimer > 0) {
+      const c0 = projWorld(shX, shY, topZ*0.2, cx, cy, sc);
+      for (let k=0; k<3; k++) {
+        const ph = (t*1.6 + k*0.33) % 1;
+        ctx.beginPath();
+        ctx.arc(c0.sx, c0.sy, (1.2 + ph*6.5)*sc*0.65, 0, Math.PI*2);
+        ctx.strokeStyle = `rgba(0,229,255,${(1-ph)*0.85})`;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+    }
+
+    // Shake double arrow
+    const span = 6.8;
+    const pA = st.axis === 0 ? projWorld(-span+osc, 0, topZ+1.3, cx, cy, sc) : projWorld(0, -span+osc, topZ+1.3, cx, cy, sc);
+    const pB = st.axis === 0 ? projWorld(span+osc, 0, topZ+1.3, cx, cy, sc) : projWorld(0, span+osc, topZ+1.3, cx, cy, sc);
+    ctx.beginPath();
+    ctx.moveTo(pA.sx, pA.sy);
+    ctx.lineTo(pB.sx, pB.sy);
+    ctx.strokeStyle = '#FFD54F';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  } else {
+    // RESULT 3D X-RAY TOMOGRAPHY
+    const pts = boxCorners(lx, ly, lz).map(c => projWorld(c[0], c[1], c[2], cx, cy, sc));
+    const sorted = WALLS.map(w => ({
+      w, avg: w.v.reduce((s, idx) => s + pts[idx].depth, 0) / 4
+    })).sort((a,b) => b.avg - a.avg);
+
+    const drawGlass = (w, back) => {
+      ctx.beginPath();
+      w.v.forEach((vi,k) => k===0 ? ctx.moveTo(pts[vi].sx,pts[vi].sy) : ctx.lineTo(pts[vi].sx,pts[vi].sy));
+      ctx.closePath();
+      ctx.fillStyle = back ? 'rgba(16,32,64,0.12)' : 'rgba(0,229,255,0.04)';
+      ctx.fill();
+      ctx.lineWidth = back ? 1.2 : 2.0;
+      ctx.strokeStyle = back ? 'rgba(0,190,240,0.32)' : 'rgba(0,229,255,0.68)';
+      ctx.stroke();
+    };
+    for (let i=0; i<3; i++) drawGlass(sorted[i].w, true);
+
+    const activeVox = voxels.filter(v => v.d >= 0.22).map(v => {
+      const p = projWorld(v.x, v.y, v.z, cx, cy, sc);
+      return { sx: p.sx, sy: p.sy, depth: p.depth, d: v.d };
+    }).sort((a,b) => b.depth - a.depth);
+
+    const baseR = (7.5 / 10) * sc * 0.72;
+    for (const v of activeVox) {
+      ctx.beginPath();
+      ctx.arc(v.sx, v.sy, baseR * (0.55 + 0.65 * v.d), 0, Math.PI * 2);
+      ctx.fillStyle = heatRgba(v.d);
+      ctx.fill();
+    }
+
+    // CoM Crosshair
+    const pr = PRESETS[activePreset];
+    const pCom = projWorld(pr.com[0], pr.com[1], -0.32*(lz-pr.dim[2]) + pr.com[2]*0.75, cx, cy, sc);
+    const pFlr = projWorld(pr.com[0], pr.com[1], -lz/2, cx, cy, sc);
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(pCom.sx, pCom.sy); ctx.lineTo(pFlr.sx, pFlr.sy);
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(pCom.sx, pCom.sy, 8 + 2.5*Math.sin(t*5.5), 0, Math.PI*2);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Microsoft YaHei"'; ctx.textAlign = 'center';
+    ctx.fillText('⊕ 重心', pCom.sx, pCom.sy - 14);
+
+    for (let i=3; i<6; i++) drawGlass(sorted[i].w, false);
+  }
+
+  // Oscilloscope trace update
+  imuWave.shift();
+  const baseOsc = mode === 'GUIDANCE' ? Math.sin(t * 6.5) * 0.35 : 0.03 * Math.sin(t * 3);
+  imuWave.push(imuWave[imuWave.length-1]*0.2 + baseOsc);
+  micWave.shift();
+  micWave.push(micWave[micWave.length-1]*0.45 + (sonarTimer > 0 ? 0.45 : 0.04 * Math.random()));
+
+  const wW = wCanvas.clientWidth, wH = wCanvas.clientHeight;
+  wCtx.clearRect(0, 0, wW, wH);
+  wCtx.beginPath();
+  imuWave.forEach((v, i) => {
+    const x = 10 + i * (wW - 20) / (imuWave.length - 1);
+    const y = wH * 0.46 - v * (wH * 0.36);
+    i === 0 ? wCtx.moveTo(x, y) : wCtx.lineTo(x, y);
+  });
+  wCtx.strokeStyle = '#00E5FF'; wCtx.lineWidth = 2; wCtx.stroke();
+
+  wCtx.beginPath();
+  micWave.forEach((v, i) => {
+    const x = 10 + i * (wW - 20) / (micWave.length - 1);
+    const y = wH - 8 - v * (wH * 0.62);
+    i === 0 ? wCtx.moveTo(x, y) : wCtx.lineTo(x, y);
+  });
+  wCtx.strokeStyle = '#FF3D71'; wCtx.lineWidth = 1.8; wCtx.stroke();
+  wCtx.fillStyle = '#94A3B8'; wCtx.font = '11px "Microsoft YaHei"';
+  wCtx.fillText('450Hz IMU 晃动与反冲加速度(青)  |  48kHz 接触拾音碰撞包络(红)  [按住上方3D盒可360°拖动旋转]', 12, 16);
+
+  requestAnimationFrame(loop);
+}
+
+renderWallChips();
+applyPreset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

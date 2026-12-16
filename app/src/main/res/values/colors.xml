@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_deep">#070B14</color>
+    <color name="bg_card">#101829</color>
+    <color name="bg_card_elevated">#17223B</color>
+    <color name="cyan_neon">#00E5FF</color>
+    <color name="emerald_ok">#00E676</color>
+    <color name="amber_warn">#FFB300</color>
+    <color name="magma_hot">#FF3D71</color>
+    <color name="violet_accent">#7C4DFF</color>
+    <color name="text_primary">#F0F5FF</color>
+    <color name="text_secondary">#94A3B8</color>
+</resources>

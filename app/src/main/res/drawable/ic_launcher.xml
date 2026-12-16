@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0B1325"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Isometric 3D Wireframe Cube -->
+    <path
+        android:fillColor="#1A00E5FF"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="2.6"
+        android:pathData="M54,20 L84,37 L84,71 L54,88 L24,71 L24,37 Z" />
+    <path
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="2.2"
+        android:pathData="M24,37 L54,54 L84,37 M54,54 L54,88" />
+    <!-- Internal Glowing Mass Core -->
+    <path
+        android:fillColor="#CCFF3D71"
+        android:pathData="M58,52 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+    <path
+        android:fillColor="#FFFFB300"
+        android:pathData="M58,52 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

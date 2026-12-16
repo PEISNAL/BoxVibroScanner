@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#F5F5F7" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>声振层析</title>
+<style>
+  :root {
+    --bg: #F5F5F7;
+    --surface: #FFFFFF;
+    --surface-sub: #F2F2F7;
+    --line: rgba(0, 0, 0, 0.06);
+    --ink: #1D1D1F;
+    --ink2: #6E6E73;
+    --ink3: #86868B;
+    --blue: #0071E3;
+    --blue-soft: rgba(0, 113, 227, 0.10);
+    --green: #34C759;
+    --green-soft: rgba(52, 199, 89, 0.12);
+    --orange: #FF9500;
+    --red: #FF3B30;
+    --radius: 20px;
+    --shadow: 0 2px 16px rgba(0, 0, 0, 0.04);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 18px 16px 94px;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { display: none; animation: fadeIn 0.22s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Apple Large Title Header */
+  .nav-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; padding: 0 2px; }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.6px; color: var(--ink); line-height: 1.15; }
+  .subtitle { font-size: 13.5px; color: var(--ink3); margin-top: 4px; font-weight: 400; }
+
+  /* Elevated White Cards */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+  }
+  .card-tight { padding: 0; overflow: hidden; }
+
+  /* Apple Inset Grouped List Rows */
+  .list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+  .list-row:last-child { border-bottom: none; }
+  .list-label { color: var(--ink); font-weight: 500; }
+  .list-val { color: var(--ink2); font-size: 14px; }
+
+  select.apple-select {
+    appearance: none;
+    background: transparent;
+    border: none;
+    color: var(--blue);
+    font-size: 14.5px;
+    font-weight: 500;
+    text-align: right;
+    outline: none;
+    padding-right: 4px;
+    cursor: pointer;
+  }
+
+  .disclosure-body { display: none; padding: 12px 16px 16px; background: #FAFAFC; border-top: 1px solid var(--line); }
+  .disclosure-body.open { display: block; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  label.field-lbl { display: block; font-size: 11.5px; color: var(--ink3); margin-bottom: 4px; }
+  input.apple-in {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid rgba(0, 0, 0, 0.10);
+    border-radius: 11px;
+    padding: 8px 10px;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+  }
+  input.apple-in:focus { border-color: var(--blue); }
+
+  /* Apple Pill Buttons */
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    padding: 14px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s, opacity 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active { transform: scale(0.98); opacity: 0.88; }
+  .btn-primary { background: var(--blue); color: #FFFFFF; box-shadow: 0 4px 14px rgba(0, 113, 227, 0.25); }
+  .btn-secondary { background: var(--surface); color: var(--blue); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .btn-ghost { background: transparent; color: var(--blue); font-size: 14.5px; padding: 10px; }
+  .btn-sm { width: auto; padding: 7px 14px; font-size: 13.5px; border-radius: 999px; }
+
+  /* 3D Studio Stage */
+  .stage-wrap {
+    position: relative;
+    background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #EFEFF4 100%);
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  canvas.stage3d { width: 100%; height: 330px; display: block; touch-action: none; }
+  .stage-pill {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink2);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+  }
+  .stage-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(10px);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    color: var(--ink3);
+    white-space: nowrap;
+  }
+
+  /* Apple Segmented Control */
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: rgba(118, 118, 128, 0.12);
+    border-radius: 12px;
+    padding: 3px;
+    margin-bottom: 14px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink2);
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 8px 4px;
+    border-radius: 9.5px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10);
+  }
+
+  /* Apple Health Style Metric Tiles */
+  .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .metric-tile {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+  .m-lbl { font-size: 12px; font-weight: 600; color: var(--ink3); margin-bottom: 6px; }
+  .m-val { font-size: 21px; font-weight: 700; letter-spacing: -0.4px; color: var(--ink); }
+  .m-sub { font-size: 11.5px; color: var(--ink3); margin-top: 3px; }
+
+  /* Scan Progress Dots & Thin Sensor Strip */
+  .step-dots { display: flex; gap: 7px; align-items: center; }
+  .dot { width: 8px; height: 8px; border-radius: 99px; background: rgba(0,0,0,0.14); transition: all 0.25s; }
+  .dot.active { width: 22px; background: var(--blue); }
+  .dot.done { background: var(--green); }
+  .prog-track { width: 100%; height: 4px; background: rgba(0,0,0,0.07); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .prog-bar { height: 100%; width: 0%; background: var(--green); transition: width 0.08s; }
+  canvas.wave-mini { width: 100%; height: 44px; display: block; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 10px; }
+
+  /* Apple Frosted Bottom Tab Bar */
+  .tabbar {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 520px;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 8px 12px 14px;
+    z-index: 50;
+  }
+  .tabbar.hidden { display: none; }
+  .tab-item {
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    color: var(--ink3);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-item.active { color: var(--blue); }
+  .tab-icon { font-size: 20px; line-height: 1; }
+
+  /* Fingerprint match pill */
+  .match-chip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: var(--surface-sub);
+    margin-bottom: 7px;
+    font-size: 13.5px;
+  }
+  .match-score { font-weight: 700; color: var(--green); }
+
+  /* Modal Sheet */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.34);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 99;
+  }
+  .modal-mask.show { display: flex; }
+  .sheet {
+    background: var(--surface);
+    width: 100%;
+    max-width: 520px;
+    border-radius: 26px 26px 0 0;
+    padding: 20px 18px 28px;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.12);
+  }
+  .sheet-handle { width: 38px; height: 5px; border-radius: 99px; background: rgba(0,0,0,0.14); margin: 0 auto 14px; }
+  .sheet-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .sheet-sub { font-size: 13px; color: var(--ink3); margin-bottom: 14px; }
+  .preset-opt {
+    width: 100%;
+    text-align: left;
+    background: var(--surface-sub);
+    border: none;
+    border-radius: 14px;
+    padding: 13px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .preset-opt b { display: block; font-size: 14.5px; color: var(--ink); }
+  .preset-opt span { font-size: 12px; color: var(--ink3); }
+</style>
+</head>
+<body>
+
+  <!-- PAGE 1: HOME (SCAN SETUP) -->
+  <div id="pageHome" class="page active">
+    <div class="nav-head">
+      <div>
+        <h1>声振层析</h1>
+        <div class="subtitle">三步翻转贴盒 · 立体形状与重量建模</div>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage-pill" id="homeDimPill">7.5 × 7.5 × 11.0 cm</div>
+      <canvas id="homeCanvas" class="stage3d" style="height:230px;"></canvas>
+      <div class="stage-hint">拖动预览外盒比例</div>
+    </div>
+
+    <div class="card card-tight">
+      <div class="list-row">
+        <span class="list-label">外盒规格</span>
+        <select id="presetBox" class="apple-select" onchange="onBoxPresetChange()">
+          <option value="0">标准盲盒 ▾</option>
+          <option value="1">大号手办盒 ▾</option>
+          <option value="2">首饰礼盒 ▾</option>
+          <option value="3">快递纸箱 ▾</option>
+        </select>
+      </div>
+      <div class="list-row" style="cursor:pointer;" onclick="toggleCustomParams()">
+        <span class="list-label">自定义尺寸与克重校准</span>
+        <span class="list-val" id="customArrow">展开 ⌄</span>
+      </div>
+      <div id="customDrawer" class="disclosure-body">
+        <div class="grid3" style="margin-bottom:10px;">
+          <div><label class="field-lbl">宽 X (cm)</label><input id="inLx" class="apple-in" type="number" step="0.1" value="7.5" oninput="syncBoxPreview()" /></div>
+          <div><label class="field-lbl">深 Y (cm)</label><input id="inLy" class="apple-in" type="number" step="0.1" value="7.5" oninput="syncBoxPreview()" /></div>
+          <div><label class="field-lbl">高 Z (cm)</label><input id="inLz" class="apple-in" type="number" step="0.1" value="11.0" oninput="syncBoxPreview()" /></div>
+        </div>
+        <div class="grid2">
+          <div><label class="field-lbl">空盒重 (g)</label><input id="inBoxM" class="apple-in" type="number" step="1" value="28" /></div>
+          <div><label class="field-lbl">手机重 (g)</label><input id="inPhoneM" class="apple-in" type="number" step="1" value="205" /></div>
+        </div>
+        <div id="calibInfo" style="font-size:12px; color:var(--ink3); margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="margin-bottom:8px;" onclick="startRealHardwareScan()">开始贴盒扫描</button>
+    <button class="btn btn-ghost" onclick="openSandboxModal()">物理沙盒 3D 建模演示</button>
+  </div>
+
+  <!-- PAGE 2: ACTIVE 3-STEP GUIDED SCAN -->
+  <div id="pageScan" class="page">
+    <div class="nav-head" style="align-items:center; margin-bottom:10px;">
+      <div class="step-dots">
+        <div id="dot0" class="dot active"></div>
+        <div id="dot1" class="dot"></div>
+        <div id="dot2" class="dot"></div>
+      </div>
+      <button class="btn btn-sm btn-ghost" style="color:var(--ink2);" onclick="abortScan()">取消</button>
+    </div>
+
+    <div style="margin-bottom:12px; padding:0 2px;">
+      <div id="scanStepTitle" style="font-size:21px; font-weight:700; letter-spacing:-0.4px;">贴紧顶面 · 左右轻摇</div>
+      <div id="scanInstruction" style="font-size:13.5px; color:var(--ink2); margin-top:3px; line-height:1.45;"></div>
+      <div class="prog-track"><div id="alignBar" class="prog-bar"></div></div>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage-pill" id="scanWallStatus">等待手机平贴对齐</div>
+      <canvas id="scanCanvas" class="stage3d" style="height:365px;"></canvas>
+      <div class="stage-hint" id="scanHzBadge">实时姿态同步中</div>
+    </div>
+
+    <canvas id="waveCanvas" class="wave-mini"></canvas>
+
+    <button class="btn btn-secondary" style="font-size:14px; padding:11px;" onclick="forceCompleteCurrentStep()">
+      满填无碰撞 · 进入下一步
+    </button>
+  </div>
+
+  <!-- PAGE 3: 3D SOLID MODEL & WEIGHT REPORT -->
+  <div id="pageResult" class="page">
+    <div class="nav-head">
+      <div>
+        <h1>三维建模</h1>
+        <div class="subtitle" id="resSubtitle">六面声振层析重建结果</div>
+      </div>
+      <button class="btn btn-sm btn-secondary" onclick="startRealHardwareScan()">重测</button>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage-pill" id="resShapePill">立体实体网格</div>
+      <canvas id="resultCanvas" class="stage3d" style="height:345px;"></canvas>
+      <div class="stage-hint">单指 360° 旋转查看立体形态与重心</div>
+    </div>
+
+    <div class="segmented">
+      <button id="segSolid" class="seg-btn active" onclick="setViewMode('SOLID')">立体建模</button>
+      <button id="segHeat" class="seg-btn" onclick="setViewMode('HEAT')">质量热力</button>
+      <button id="segSlice" class="seg-btn" onclick="setViewMode('SLICE')">三面切面</button>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-tile">
+        <div class="m-lbl">估算重量</div>
+        <div class="m-val" id="mMass">-- g</div>
+        <div class="m-sub" id="mMassRange">区间 --</div>
+      </div>
+      <div class="metric-tile">
+        <div class="m-lbl">立体包络</div>
+        <div class="m-val" id="mDim" style="font-size:17px;">-- cm</div>
+        <div class="m-sub" id="mFill">填充率 --%</div>
+      </div>
+      <div class="metric-tile">
+        <div class="m-lbl">重心分布</div>
+        <div class="m-val" id="mCom" style="font-size:17px;">居中</div>
+        <div class="m-sub" id="mComCoord">0, 0, 0</div>
+      </div>
+      <div class="metric-tile">
+        <div class="m-lbl">形态与材质</div>
+        <div class="m-val" id="mShape" style="font-size:16px;">--</div>
+        <div class="m-sub" id="mMat">--</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:15px; font-weight:700;">图鉴指纹匹配</span>
+        <button class="btn btn-sm" style="background:var(--blue-soft); color:var(--blue);" onclick="openSaveFpModal()">+ 存入图鉴</button>
+      </div>
+      <div id="resMatches"></div>
+    </div>
+
+    <div class="card" id="notesCard">
+      <div style="font-size:14px; font-weight:700; margin-bottom:6px;">物理反演摘要</div>
+      <div id="resNotes" style="font-size:12.5px; color:var(--ink2); line-height:1.65;"></div>
+    </div>
+  </div>
+
+  <!-- PAGE 4: FINGERPRINT LIBRARY -->
+  <div id="pageLib" class="page">
+    <div class="nav-head">
+      <div>
+        <h1>图鉴库</h1>
+        <div class="subtitle" id="libSummary">48 维旋转不变多模态声振指纹</div>
+      </div>
+    </div>
+
+    <div class="card card-tight" id="libList"></div>
+
+    <div class="grid3" style="margin-top:4px;">
+      <button class="btn btn-secondary" style="font-size:13px; padding:10px;" onclick="exportLibJson()">导出 JSON</button>
+      <button class="btn btn-secondary" style="font-size:13px; padding:10px;" onclick="importLibJsonPrompt()">导入 JSON</button>
+      <button class="btn btn-secondary" style="font-size:13px; padding:10px; color:var(--orange);" onclick="resetCalib()">重置校准</button>
+    </div>
+  </div>
+
+  <!-- APPLE FROSTED BOTTOM TAB BAR -->
+  <div id="tabbar" class="tabbar">
+    <button id="tabHome" class="tab-item active" onclick="showPage('pageHome')">
+      <span class="tab-icon">◎</span><span>扫描</span>
+    </button>
+    <button id="tabResult" class="tab-item" onclick="openResultTab()">
+      <span class="tab-icon">❖</span><span>立体模型</span>
+    </button>
+    <button id="tabLib" class="tab-item" onclick="showPage('pageLib')">
+      <span class="tab-icon">▤</span><span>图鉴库</span>
+    </button>
+  </div>
+
+  <!-- SHEET: SAVE FINGERPRINT -->
+  <div id="modalFp" class="modal-mask" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">存入图鉴并校准克重</div>
+      <div class="sheet-sub">同名款式多次录入会自动融合平均指纹，显著提升后续识别率。</div>
+      <div style="margin-bottom:10px;"><label class="field-lbl">系列名称</label><input id="fpSeries" class="apple-in" value="默认盲盒系列" /></div>
+      <div style="margin-bottom:10px;"><label class="field-lbl">款式 / 物品名称</label><input id="fpName" class="apple-in" placeholder="例如：隐藏款-宇航员" /></div>
+      <div style="margin-bottom:16px;"><label class="field-lbl">可选：电子秤真实克重 (g)，填入自动校准机型系数</label><input id="fpMass" class="apple-in" type="number" step="0.1" placeholder="留空则不校准" /></div>
+      <div class="grid2">
+        <button class="btn btn-secondary" onclick="closeModals()">取消</button>
+        <button class="btn btn-primary" onclick="confirmSaveFp()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHEET: SANDBOX PICKER -->
+  <div id="modalSandbox" class="modal-mask" onclick="if(event.target===this)closeModals()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title">物理沙盒 3D 建模演示</div>
+      <div class="sheet-sub">选择内置物理模型，立即运行完整的六面碰撞层析与 3D 实体网格重建。</div>
+      <button class="preset-opt" onclick="runSandboxPreset(0)"><b>不对称手办摆件 · 85g</b><span>宽重底座 + 细轻顶部，演示雕塑放样网格与重心下沉</span></button>
+      <button class="preset-opt" onclick="runSandboxPreset(1)"><b>高密度实心球体 · 130g</b><span>三轴低摩擦滚动，演示光滑球体网格与居中重心</span></button>
+      <button class="preset-opt" onclick="runSandboxPreset(2)"><b>圆柱金属罐体 · 70g</b><span>径向滚动 + 端面平拍，演示定向圆柱体建模</span></button>
+      <button class="preset-opt" onclick="runSandboxPreset(3)"><b>双组件盲盒散件 · 48g</b><span>异步双峰子碰撞，演示多独立实体聚类建模</span></button>
+      <button class="preset-opt" onclick="runSandboxPreset(4)"><b>偏心 L 形异形件 · 95g</b><span>双轴强偏心重心，演示非对称复合立体建模</span></button>
+    </div>
+  </div>
+
+<script>
+// ======================== MODELS & CONSTANTS ========================
+const BOX_PRESETS = [
+  { lx: 7.5, ly: 7.5, lz: 11.0, bm: 28, pm: 205 },
+  { lx: 12.0, ly: 12.0, lz: 16.0, bm: 65, pm: 205 },
+  { lx: 9.0, ly: 9.0, lz: 6.0, bm: 32, pm: 205 },
+  { lx: 20.0, ly: 14.0, lz: 10.0, bm: 115, pm: 205 }
+];
+
+const WALLS = [
+  { idx: 0, label: "左壁", short: "左", axis: 0, sign: -1, v: [0,3,7,4] },
+  { idx: 1, label: "右壁", short: "右", axis: 0, sign: +1, v: [1,2,6,5] },
+  { idx: 2, label: "正面", short: "正面", axis: 1, sign: -1, v: [0,1,5,4] },
+  { idx: 3, label: "背面", short: "背", axis: 1, sign: +1, v: [3,2,6,7] },
+  { idx: 4, label: "底壁", short: "底", axis: 2, sign: -1, v: [0,1,2,3] },
+  { idx: 5, label: "顶壁", short: "顶", axis: 2, sign: +1, v: [4,5,6,7] }
+];
+
+const STEPS = [
+  {
+    idx: 0, title: "第 1 步 · 贴顶面左右摇晃",
+    flipText: "盒子正立（封面朝自己），手机屏幕朝上平贴顶面中央",
+    shakeText: "保持贴紧顶面，沿左右箭头水平轻摇点亮左壁与右壁",
+    probed: 5, neg: 0, pos: 1, phoneAxis: 0, boxAxis: 0, rx: 0, ry: 0,
+    toBox: (px, py, pz) => [px, py, pz]
+  },
+  {
+    idx: 1, title: "第 2 步 · 翻正面前后推拉",
+    flipText: "盒子向后仰倒 90° 使正面朝上，手机平贴正面中央",
+    shakeText: "顺着手机长边前后水平推拉，点亮底壁与顶壁",
+    probed: 2, neg: 4, pos: 5, phoneAxis: 1, boxAxis: 2, rx: -90, ry: 0,
+    toBox: (px, py, pz) => [px, -pz, py]
+  },
+  {
+    idx: 2, title: "第 3 步 · 翻右面前后推拉",
+    flipText: "盒子从正立向左横倒 90° 使右面朝上，手机平贴右面中央",
+    shakeText: "顺着手机长边前后水平推拉，点亮正面与背面",
+    probed: 1, neg: 2, pos: 3, phoneAxis: 1, boxAxis: 1, rx: 0, ry: -90,
+    toBox: (px, py, pz) => [pz, py, -px]
+  }
+];
+
+const SHAPES = {
+  SPHERE: { cn: "球体 / 椭球", desc: "三轴均易滚动，六面呈脆性点接触" },
+  CYLINDER: { cn: "圆柱体", desc: "径向低阻滚动，端面轴呈平拍滑移" },
+  CUBOID: { cn: "圆角方块", desc: "三轴均需突破静摩擦起滑，六面平拍阻尼" },
+  ASYMMETRIC_FIGURINE: { cn: "不对称摆件", desc: "重心下沉偏置，底座宽平而顶部较细" },
+  L_COMPOSITE: { cn: "偏心异形体", desc: "双轴强重心偏心，呈现 L 形或双叶不对称质量分布" },
+  MULTI_PART: { cn: "多组件散件", desc: "单次半周期内检出多个独立异步碰撞子脉冲" },
+  SOFT_FILLED: { cn: "满填软体", desc: "内部间隙极小，声振腔体高阻尼低频响应" }
+};
+
+let boxCfg = { lx: 7.5, ly: 7.5, lz: 11.0, bm: 28, pm: 205, calib: parseFloat(localStorage.getItem('box_calib_v1') || '1.0') };
+let fpStore = JSON.parse(localStorage.getItem('box_fp_lib_v1') || '[]');
+let latestResult = null;
+let viewMode = 'SOLID'; // SOLID | HEAT | SLICE
+
+// ======================== DSP UTILITIES ========================
+function zeroPhaseLowPass(sig, fs, fc) {
+  if (sig.length < 6) return sig.slice();
+  const c = Math.min(fc, fs * 0.42);
+  const om = Math.tan(Math.PI * c / fs), om2 = om * om, sq2 = Math.SQRT2;
+  const norm = 1 / (1 + sq2 * om + om2);
+  const b0 = om2 * norm, b1 = 2 * b0, b2 = b0;
+  const a1 = 2 * (om2 - 1) * norm, a2 = (1 - sq2 * om + om2) * norm;
+  const pass = arr => {
+    const out = new Float32Array(arr.length);
+    let x1 = arr[0], x2 = x1, y1 = x1, y2 = x1;
+    for (let i = 0; i < arr.length; i++) {
+      const x0 = arr[i];
+      const y0 = b0*x0 + b1*x1 + b2*x2 - a1*y1 - a2*y2;
+      out[i] = y0; x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+    }
+    return out;
+  };
+  const fwd = pass(sig); fwd.reverse();
+  const bwd = pass(fwd); bwd.reverse();
+  return bwd;
+}
+
+function median(arr) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort((a,b) => a - b);
+  const m = s.length >> 1;
+  return (s.length & 1) ? s[m] : 0.5 * (s[m-1] + s[m]);
+}
+
+// ======================== LIVE HARDWARE CAPTURE ========================
+let audioCtx = null, micStream = null, analyser = null, audioLoopId = null;
+let scanRunning = false, curStepIdx = 0, subPhase = 'WAIT_POSE';
+let alignedMs = 0, lastImuTs = 0, imuCount = 0, rateStartMs = 0, measuredHz = 100;
+let lpGx = 0, lpGy = 0, lpGz = 9.81;
+let rawAx = 0, rawAy = 0, rawAz = 9.81, linAx = 0, linAy = 0, linAz = 0, gx = 0, gy = 0, gz = 0;
+let prevAxisA = 0, smoothVel = 0, lastHitMs = 0, negHits = 0, posHits = 0;
+let stepImuBuf = [], stepAudioBuf = [], stepProbeResult = null, capturedSteps = [];
+let lraSampleBuf = [], collectingLra = false;
+
+let guideWallHits = [0,0,0,0,0,0], guideWallDone = [false,false,false,false,false,false], guideWallFlash = [0,0,0,0,0,0];
+let animRx = 0, animRy = 0, alignProg = 0, liveRoll = 0, livePitch = 0;
+let camYawH = -28, camPitchH = 22, camYawG = -26, camPitchG = 25, camYawR = -34, camPitchR = 24;
+let waveImu = new Array(120).fill(0), waveMic = new Array(120).fill(0);
+
+async function startRealHardwareScan() {
+  readBoxConfig();
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    try { await DeviceMotionEvent.requestPermission(); } catch (_) {}
+  }
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+    await audioCtx.resume();
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+    const src = audioCtx.createMediaStreamSource(micStream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.0;
+    src.connect(analyser);
+  } catch (e) {
+    alert("需要授予麦克风权限以捕捉盒壁碰撞与声呐共振：" + e.message);
+    return;
+  }
+
+  capturedSteps = [];
+  guideWallHits = [0,0,0,0,0,0];
+  guideWallDone = [false,false,false,false,false,false];
+  guideWallFlash = [0,0,0,0,0,0];
+  scanRunning = true;
+  window.addEventListener('devicemotion', onDeviceMotion, true);
+  startAudioFeatureLoop();
+  showPage('pageScan');
+  beginStep(0);
+}
+
+function abortScan() { stopHardware(); showPage('pageHome'); }
+
+function stopHardware() {
+  scanRunning = false;
+  window.removeEventListener('devicemotion', onDeviceMotion, true);
+  if (audioLoopId) { cancelAnimationFrame(audioLoopId); audioLoopId = null; }
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (audioCtx) { audioCtx.close().catch(()=>{}); audioCtx = null; }
+}
+
+function updateStepDots(idx) {
+  [0,1,2].forEach(i => {
+    const d = document.getElementById('dot'+i);
+    d.className = 'dot' + (i < idx ? ' done' : i === idx ? ' active' : '');
+  });
+}
+
+function beginStep(idx) {
+  curStepIdx = idx;
+  updateStepDots(idx);
+  const st = STEPS[idx];
+  subPhase = 'WAIT_POSE';
+  alignedMs = 0; alignProg = 0; negHits = 0; posHits = 0; smoothVel = 0;
+  stepImuBuf = []; stepAudioBuf = [];
+  document.getElementById('scanStepTitle').textContent = st.title;
+  document.getElementById('scanInstruction').textContent = st.flipText;
+  document.getElementById('scanWallStatus').textContent = `平贴【${WALLS[st.probed].short}】保持水平`;
+  document.getElementById('alignBar').style.width = '0%';
+}
+
+function startAudioFeatureLoop() {
+  const td = new Float32Array(512), fd = new Float32Array(512);
+  const tick = () => {
+    if (!scanRunning || !analyser) return;
+    analyser.getFloatTimeDomainData(td);
+    analyser.getFloatFrequencyData(fd);
+    let sumSq = 0, peak = 0;
+    for (let i=0; i<td.length; i++) {
+      const a = Math.abs(td[i]); if (a > peak) peak = a; sumSq += td[i]*td[i];
+    }
+    const rms = Math.sqrt(sumSq / td.length);
+    const binHz = (audioCtx ? audioCtx.sampleRate : 48000) / 1024;
+    let wSum = 0, mSum = 0;
+    for (let b=2; b<260; b++) { const mag = Math.pow(10, fd[b]/20); wSum += b*binHz*mag; mSum += mag; }
+    const centroid = mSum > 1e-8 ? wSum / mSum : 900;
+    if (subPhase === 'SHAKE') stepAudioBuf.push({ tSec: performance.now()*0.001, rms, peak, centroid });
+    waveMic.shift(); waveMic.push(Math.min(1, peak * 2.2));
+    audioLoopId = requestAnimationFrame(tick);
+  };
+  audioLoopId = requestAnimationFrame(tick);
+}
+
+function onDeviceMotion(ev) {
+  if (!scanRunning) return;
+  const nowMs = performance.now();
+  const dt = lastImuTs > 0 ? Math.max(0.001, Math.min(0.05, (nowMs - lastImuTs)*0.001)) : 0.01;
+  lastImuTs = nowMs;
+  if (!rateStartMs) rateStartMs = nowMs;
+  imuCount++;
+  if (nowMs - rateStartMs >= 500) {
+    measuredHz = Math.round(imuCount * 1000 / (nowMs - rateStartMs));
+    imuCount = 0; rateStartMs = nowMs;
+    document.getElementById('scanHzBadge').textContent = `IMU ${measuredHz} Hz · 48 kHz 声振采集`;
+  }
+
+  const ag = ev.accelerationIncludingGravity || { x:0, y:0, z:9.81 };
+  rawAx = ag.x || 0; rawAy = ag.y || 0; rawAz = ag.z ?? 9.81;
+  lpGx = 0.92*lpGx + 0.08*rawAx; lpGy = 0.92*lpGy + 0.08*rawAy; lpGz = 0.92*lpGz + 0.08*rawAz;
+  const lin = ev.acceleration;
+  if (lin && lin.x !== null) { linAx = lin.x; linAy = lin.y; linAz = lin.z; }
+  else { linAx = rawAx - lpGx; linAy = rawAy - lpGy; linAz = rawAz - lpGz; }
+
+  const rr = ev.rotationRate || { alpha:0, beta:0, gamma:0 };
+  const d2r = Math.PI / 180;
+  gx = (rr.beta || 0) * d2r; gy = (rr.gamma || 0) * d2r; gz = (rr.alpha || 0) * d2r;
+  if (collectingLra) lraSampleBuf.push(linAz);
+
+  const st = STEPS[curStepIdx];
+  const gNorm = Math.max(1, Math.hypot(rawAx, rawAy, rawAz));
+  const tiltDeg = Math.acos(Math.max(-1, Math.min(1, Math.abs(rawAz) / gNorm))) * 180 / Math.PI;
+  liveRoll = Math.atan2(rawAx, Math.max(0.5, Math.abs(rawAz))) * 180 / Math.PI;
+  livePitch = Math.atan2(rawAy, Math.max(0.5, Math.abs(rawAz))) * 180 / Math.PI;
+
+  const axisA = st.phoneAxis === 0 ? linAx : linAy;
+  const jerk = Math.abs(axisA - prevAxisA) / dt;
+  prevAxisA = axisA;
+  smoothVel = smoothVel * 0.95 + axisA * dt;
+  waveImu.shift(); waveImu.push(Math.max(-1, Math.min(1, axisA / 18)));
+
+  if (subPhase === 'WAIT_POSE') {
+    if (tiltDeg <= 19 && Math.hypot(gx, gy, gz) < 0.5) alignedMs += dt * 1000;
+    else alignedMs = Math.max(0, alignedMs - dt * 1300);
+    alignProg = Math.min(1, alignedMs / 650);
+    document.getElementById('alignBar').style.width = (alignProg * 100).toFixed(0) + '%';
+    if (alignProg >= 1) runVibroChirpSonar(st);
+    return;
+  }
+
+  if (subPhase === 'SHAKE') {
+    stepImuBuf.push({ tSec: nowMs * 0.001, ax: linAx, ay: linAy, az: linAz, gx, gy, gz });
+    const recentMic = waveMic[waveMic.length - 1] / 2.2;
+    if (nowMs - lastHitMs > 175 && ((recentMic > 0.055 && jerk > 140) || jerk > 420 || (recentMic > 0.16 && Math.abs(axisA) > 2.0))) {
+      lastHitMs = nowMs;
+      const hitPos = Math.abs(smoothVel) > 0.03 ? (smoothVel > 0) : (axisA < 0);
+      const wallId = hitPos ? st.pos : st.neg;
+      if (hitPos) posHits++; else negHits++;
+      guideWallHits[st.neg] = negHits; guideWallHits[st.pos] = posHits;
+      if (negHits >= 3) guideWallDone[st.neg] = true;
+      if (posHits >= 3) guideWallDone[st.pos] = true;
+      guideWallFlash[wallId] = 1.0;
+      if (navigator.vibrate) navigator.vibrate(18);
+      document.getElementById('scanWallStatus').textContent = `${WALLS[st.neg].short} ${negHits}/3  ·  ${WALLS[st.pos].short} ${posHits}/3`;
+      if (negHits >= 3 && posHits >= 3) finishCurrentStep();
+    }
+  }
+}
+
+async function runVibroChirpSonar(st) {
+  if (subPhase !== 'WAIT_POSE') return;
+  subPhase = 'SONAR';
+  document.getElementById('scanInstruction').textContent = "已对齐 · 正在发射马达震动与声呐脉冲，请静止 1 秒";
+  document.getElementById('scanWallStatus').textContent = "声振耦合探测中…";
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  lraSampleBuf = []; collectingLra = true;
+  if (navigator.vibrate) navigator.vibrate([130, 40, 260]);
+  await sleep(440);
+  collectingLra = false;
+  const lraRms = lraSampleBuf.length ? Math.sqrt(lraSampleBuf.reduce((s,v)=>s+v*v,0)/lraSampleBuf.length) || 0.45 : 0.45;
+
+  let bands16 = new Float32Array(16).fill(0.5), resPeakHz = 420;
+  if (audioCtx && analyser) {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), now = audioCtx.currentTime;
+    osc.type = 'sine'; osc.frequency.setValueAtTime(130, now); osc.frequency.exponentialRampToValueAtTime(7400, now + 0.50);
+    gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.75, now + 0.04);
+    gain.gain.setValueAtTime(0.75, now + 0.45); gain.gain.linearRampToValueAtTime(0.001, now + 0.50);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.51);
+    const accum = new Float32Array(512).fill(-120);
+    for (let k=0; k<10; k++) {
+      await sleep(50);
+      const fd = new Float32Array(512); analyser.getFloatFrequencyData(fd);
+      for (let b=0; b<512; b++) if (fd[b] > accum[b]) accum[b] = fd[b];
+    }
+    const binHz = audioCtx.sampleRate / 1024;
+    let bestDb = -999;
+    const logMin = Math.log(130), logMax = Math.log(7200), bSum = new Float32Array(16), bCnt = new Int32Array(16);
+    for (let b=2; b<200; b++) {
+      const f = b * binHz;
+      if (f >= 160 && f <= 2200 && accum[b] > bestDb) { bestDb = accum[b]; resPeakHz = f; }
+      if (f >= 130 && f <= 7200) {
+        const bi = Math.min(15, Math.max(0, Math.floor(((Math.log(f)-logMin)/(logMax-logMin))*16)));
+        bSum[bi] += accum[b]; bCnt[bi]++;
+      }
+    }
+    let mn = 999, mx = -999;
+    for (let i=0; i<16; i++) { bands16[i] = bCnt[i] ? bSum[i]/bCnt[i] : -80; mn = Math.min(mn, bands16[i]); mx = Math.max(mx, bands16[i]); }
+    const sp = Math.max(1e-3, mx - mn);
+    for (let i=0; i<16; i++) bands16[i] = (bands16[i] - mn) / sp;
+  }
+
+  stepProbeResult = { face: st.probed, lraRms: Math.max(0.18, Math.min(0.85, lraRms)), resPeakHz, decayMs: 26, bands16 };
+  if (!scanRunning) return;
+  stepImuBuf = []; stepAudioBuf = []; negHits = 0; posHits = 0;
+  subPhase = 'SHAKE';
+  if (navigator.vibrate) navigator.vibrate(25);
+  document.getElementById('scanInstruction').textContent = st.shakeText;
+  document.getElementById('scanWallStatus').textContent = `${WALLS[st.neg].short} 0/3  ·  ${WALLS[st.pos].short} 0/3`;
+}
+
+function forceCompleteCurrentStep() {
+  if (!scanRunning) return;
+  if (!stepProbeResult) stepProbeResult = { face: STEPS[curStepIdx].probed, lraRms: 0.45, resPeakHz: 420, decayMs: 26, bands16: new Float32Array(16).fill(0.5) };
+  finishCurrentStep();
+}
+
+function finishCurrentStep() {
+  if (subPhase === 'DONE') return;
+  subPhase = 'DONE';
+  const st = STEPS[curStepIdx];
+  guideWallDone[st.neg] = true; guideWallDone[st.pos] = true;
+  capturedSteps.push({ step: st, fs: Math.max(50, measuredHz), imu: stepImuBuf.slice(), audio: stepAudioBuf.slice(), probe: stepProbeResult });
+  if (curStepIdx < 2) beginStep(curStepIdx + 1);
+  else { stopHardware(); displayResult(solveTomography(boxCfg, capturedSteps)); }
+}
+
+// ======================== 6-WALL TOMOGRAPHY + 3D SOLID MESH ENGINE ========================
+function simulateVirtual1D(tArr, handA, gapM, mu, rest, debounceSec = 0.11) {
+  const rawHits = [];
+  let s = 0, v = 0, half = gapM * 0.5;
+  for (let i=1; i<tArr.length; i++) {
+    const dt = Math.max(0.0005, Math.min(0.03, tArr[i] - tArr[i-1]));
+    const ha = handA[i];
+    const fr = Math.abs(v) > 0.002 ? -mu * 9.81 * Math.sign(v) : 0;
+    const netA = (Math.abs(v) < 0.002 && Math.abs(ha) < mu * 9.81) ? 0 : (-ha + fr);
+    v += netA * dt; s += v * dt;
+    if (s >= half && v > 0.04) { s = half; rawHits.push({ t: tArr[i], sgn: 1, vr: Math.abs(v) }); v = -v * rest; }
+    else if (s <= -half && v < -0.04) { s = -half; rawHits.push({ t: tArr[i], sgn: -1, vr: Math.abs(v) }); v = -v * rest; }
+  }
+  if (debounceSec <= 0) return rawHits;
+  const prim = [];
+  for (const h of rawHits) {
+    const prev = prim[prim.length - 1];
+    if (!prev || (h.t - prev.t) >= debounceSec) prim.push(h);
+    else if (h.vr > prev.vr) prim[prim.length - 1] = h;
+  }
+  return prim;
+}
+
+function solveTomography(cfg, stepsData) {
+  const spans = [cfg.lx, cfg.ly, cfg.lz];
+  const probes = stepsData.map(s => s.probe);
+  const avgRes = probes.reduce((s,p)=>s+p.resPeakHz,0)/Math.max(1,probes.length);
+  const acFill = Math.max(0.06, Math.min(0.94, 0.6*((avgRes-260)/560) + 0.4*((44-26)/30)));
+
+  const axisRes = {};
+  const allImpacts = [];
+  const wallHardness = [2000, 2000, 2000, 2000, 2000, 2000];
+
+  for (const cap of stepsData) {
+    const st = cap.step, ax = st.boxAxis, spanCm = spans[ax], imu = cap.imu;
+    if (imu.length < 20) {
+      const obj = spanCm * Math.cbrt(acFill);
+      axisRes[ax] = { gapCm: Math.max(0.2, spanCm - obj), roll: 0, multi: 0, asym: 0 };
+      continue;
+    }
+    const t0 = imu[0].tSec;
+    const tArr = Float32Array.from(imu, s => s.tSec - t0);
+    const sig = Float32Array.from(imu, s => st.phoneAxis === 0 ? s.ax : s.ay);
+    const handA = zeroPhaseLowPass(sig, cap.fs, 10.5);
+    const shock = Float32Array.from(sig, (v, i) => v - handA[i]);
+    const shockAbs = Array.from(shock, v => Math.abs(v));
+    const thresh = Math.max(1.6, median(shockAbs) * 4.2);
+
+    const minSep = Math.max(3, Math.round(0.024 * cap.fs));
+    const rawPeaks = [];
+    for (let i=2; i<imu.length-2; i++) {
+      const v = shockAbs[i];
+      if (v >= thresh && v >= shockAbs[i-1] && v >= shockAbs[i+1]) {
+        const prev = rawPeaks[rawPeaks.length - 1];
+        if (prev === undefined || i - prev >= minSep) rawPeaks.push(i);
+        else if (v > shockAbs[prev]) rawPeaks[rawPeaks.length - 1] = i;
+      }
+    }
+
+    const aud = cap.audio;
+    let qSum = 0, qCnt = 0;
+    for (const af of aud) {
+      const ta = af.tSec - t0;
+      if (!rawPeaks.some(idx => Math.abs(tArr[idx] - ta) < 0.035)) { qSum += af.rms; qCnt++; }
+    }
+    const qRms = qCnt ? qSum / qCnt : 0.008;
+    const rollIdx = Math.max(0, Math.min(1, (qRms - 0.011) / 0.024));
+
+    const peakCentroids = [];
+    for (const idx of rawPeaks) {
+      const near = aud.filter(a => Math.abs((a.tSec - t0) - tArr[idx]) <= 0.022);
+      if (near.length) { near.sort((a,b)=>b.peak-a.peak); peakCentroids.push(near[0].centroid); }
+    }
+    const axisRest = Math.max(0.18, Math.min(0.78, 0.22 + (peakCentroids.length ? median(peakCentroids) : 2200) / 8500));
+
+    const prim = [];
+    for (const idx of rawPeaks) {
+      const prev = prim[prim.length - 1];
+      if (prev === undefined || tArr[idx] - tArr[prev] >= 0.11) prim.push(idx);
+      else if (shockAbs[idx] > shockAbs[prev]) prim[prim.length - 1] = idx;
+    }
+
+    const spanM = spanCm * 0.01;
+    let bestGapM = Math.max(0.003, spanM * (1 - Math.cbrt(acFill)));
+    let bestSim = [];
+    const mu = rollIdx > 0.48 ? 0.028 : 0.235;
+    if (prim.length >= 3) {
+      let bestLoss = 1e9;
+      for (let g=0; g<=36; g++) {
+        const cand = 0.003 + (spanM*0.90 - 0.003) * (g / 36);
+        const sim = simulateVirtual1D(tArr, handA, cand, mu, axisRest, 0.11);
+        if (!sim.length) continue;
+        let err = 0;
+        for (const idx of prim) {
+          const sgn = shock[idx] >= 0 ? 1 : -1;
+          let md = 0.35;
+          for (const sh of sim) if (sh.sgn === sgn) md = Math.min(md, Math.abs(tArr[idx] - sh.t));
+          err += md;
+        }
+        const loss = err / prim.length + 0.015 * Math.abs(sim.length - prim.length);
+        if (loss < bestLoss) { bestLoss = loss; bestGapM = cand; bestSim = sim; }
+      }
+    }
+
+    const rawSingleSim = simulateVirtual1D(tArr, handA, bestGapM, mu, axisRest, 0.024);
+    let tightObs = 0, tightSim = 0;
+    for (let k=1; k<rawPeaks.length; k++) { const d = tArr[rawPeaks[k]] - tArr[rawPeaks[k-1]]; if (d>=0.024 && d<=0.055) tightObs++; }
+    for (let k=1; k<rawSingleSim.length; k++) { const d = rawSingleSim[k].t - rawSingleSim[k-1].t; if (d>=0.024 && d<=0.055) tightSim++; }
+    const multiRatio = prim.length >= 3 ? Math.min(1, Math.max(0, tightObs - tightSim) / Math.max(1, prim.length)) : 0;
+
+    const negEv = [], posEv = [];
+    for (const idx of prim) {
+      const tImp = tArr[idx], sgn = shock[idx] >= 0 ? 1 : -1;
+      const wallId = sgn > 0 ? st.pos : st.neg;
+      const halfL = Math.max(2, Math.round(0.0065 * cap.fs));
+      let lobeDv = 0, gIx = 0, gIy = 0, gIz = 0;
+      for (let k = Math.max(1, idx-halfL); k <= Math.min(imu.length-1, idx+halfL); k++) {
+        const dt = Math.max(0.0005, Math.min(0.02, tArr[k] - tArr[k-1]));
+        if (shock[k] * sgn > 0) lobeDv += Math.abs(shock[k]) * dt;
+        const bg = st.toBox(imu[k].gx, imu[k].gy, imu[k].gz);
+        gIx += bg[0]*dt; gIy += bg[1]*dt; gIz += bg[2]*dt;
+      }
+      const dv = lobeDv * 1.22;
+      let vr = 0.35;
+      const candSim = bestSim.filter(s => s.sgn === sgn);
+      if (candSim.length) { candSim.sort((a,b) => Math.abs(a.t - tImp) - Math.abs(b.t - tImp)); vr = candSim[0].vr; }
+      const nearAud = aud.filter(a => Math.abs((a.tSec - t0) - tImp) <= 0.022);
+      nearAud.sort((a,b) => b.peak - a.peak);
+      const cent = nearAud.length ? nearAud[0].centroid : 1850;
+      const ev = { wall: WALLS[wallId], dv, vr, gyro: [gIx, gIy, gIz], centroid: cent };
+      allImpacts.push(ev);
+      if (sgn > 0) posEv.push(ev); else negEv.push(ev);
+    }
+
+    if (negEv.length) wallHardness[st.neg] = median(negEv.map(e=>e.centroid));
+    if (posEv.length) wallHardness[st.pos] = median(posEv.map(e=>e.centroid));
+
+    const asym = (negEv.length && posEv.length)
+      ? Math.abs(wallHardness[st.pos] - wallHardness[st.neg]) / Math.max(400, 0.5*(wallHardness[st.pos] + wallHardness[st.neg]))
+      : 0;
+    axisRes[ax] = { gapCm: Math.max(0.2, Math.min(spanCm*0.92, bestGapM*100)), roll: rollIdx, multi: multiRatio, asym };
+  }
+
+  const gapCm = [0,1,2].map(a => axisRes[a]?.gapCm ?? 1.5);
+  const objDim = [0,1,2].map(a => Math.max(0.6, Math.min(spans[a]*0.98, spans[a] - gapCm[a])));
+  const volBox = Math.max(1, cfg.lx * cfg.ly * cfg.lz);
+  const fillRatio = Math.max(0.04, Math.min(0.96, (objDim[0]*objDim[1]*objDim[2]) / volBox));
+
+  const medCent = allImpacts.length ? median(allImpacts.map(e => e.centroid)) : 1200;
+  const rest = Math.max(0.15, Math.min(0.80, 0.20 + medCent / 8600));
+
+  const mSys = cfg.bm + cfg.pm;
+  const mEsts = [];
+  for (const imp of allImpacts) {
+    if (imp.vr > 0.08 && imp.dv > 0.0015) {
+      const m = mSys * (imp.dv / Math.max(0.03, (1 + rest)*imp.vr - imp.dv));
+      if (m >= 3 && m <= 2500) mEsts.push(m);
+    }
+  }
+  const avgLra = probes.reduce((s,p)=>s+p.lraRms,0)/Math.max(1,probes.length);
+  const admitM = Math.max(8, Math.min(1200, ((0.72/Math.max(0.12, avgLra) - 1)*cfg.pm - cfg.bm))) / 0.55;
+  const rawM = mEsts.length >= 3 ? (0.84*median(mEsts) + 0.16*admitM) : (mEsts.length ? 0.65*median(mEsts)+0.35*admitM : admitM);
+  const massG = Math.max(5, Math.min(2500, rawM * cfg.calib));
+
+  const cxS = [], cyS = [], czS = [];
+  for (const imp of allImpacts) {
+    if (imp.dv < 0.002) continue;
+    const js = imp.wall.sign * imp.dv;
+    const [wx, wy, wz] = imp.gyro;
+    if (imp.wall.axis === 0) { czS.push((wy/js/18)*100); cyS.push((-wz/js/18)*100); }
+    else if (imp.wall.axis === 1) { czS.push((-wx/js/18)*100); cxS.push((wz/js/18)*100); }
+    else { cyS.push((wx/js/18)*100); cxS.push((-wy/js/18)*100); }
+  }
+  const comCm = [
+    Math.max(-objDim[0]*0.46, Math.min(objDim[0]*0.46, cxS.length ? median(cxS) : 0)),
+    Math.max(-objDim[1]*0.46, Math.min(objDim[1]*0.46, cyS.length ? median(cyS) : 0)),
+    Math.max(-objDim[2]*0.46, Math.min(objDim[2]*0.46, czS.length ? median(czS) : 0))
+  ];
+  const comNorm = [0,1,2].map(a => Math.max(-1, Math.min(1, comCm[a] / Math.max(0.3, objDim[a]*0.5))));
+
+  const rVec = [0,1,2].map(a => axisRes[a]?.roll ?? 0);
+  const rollCnt = rVec.filter(r => r >= 0.48).length;
+  const meanRoll = (rVec[0]+rVec[1]+rVec[2])/3;
+  const avgMulti = ([0,1,2].reduce((s,a)=>s+(axisRes[a]?.multi??0),0))/3;
+  const maxAsym = Math.max(...[0,1,2].map(a => axisRes[a]?.asym ?? 0));
+  const ecc = Math.hypot(comNorm[0], comNorm[1], comNorm[2]);
+  const iso = Math.min(...objDim) / Math.max(0.5, Math.max(...objDim));
+  const dualAxisEcc = comNorm.filter(v => Math.abs(v) > 0.25).length >= 2;
+
+  const scores = {
+    SOFT_FILLED: (allImpacts.length <= 3 && fillRatio > 0.65) ? 0.85 : 0.05,
+    MULTI_PART: avgMulti * 1.45,
+    SPHERE: Math.max(0.03, meanRoll*0.85 + (rollCnt===3?0.45:0) + iso*0.35 - ecc*0.4),
+    CYLINDER: Math.max(0.03, (rollCnt>=1&&rollCnt<=2 ? 0.72 : 0.08) + (1-iso)*0.25 - ecc*0.25),
+    L_COMPOSITE: dualAxisEcc ? Math.max(0.1, ecc*1.55 + (1-meanRoll)*0.45 - avgMulti*0.3) : 0.02,
+    ASYMMETRIC_FIGURINE: Math.max(0.04, ecc*0.82 + maxAsym*0.78 + (1-meanRoll)*0.2 - avgMulti*0.35),
+    CUBOID: Math.max(0.04, (1-meanRoll)*0.52 + (1-Math.min(1,ecc*1.4))*0.34 - avgMulti*0.4)
+  };
+  let bestKey = 'CUBOID', bestSc = -1, scSum = 0;
+  for (const [k, v] of Object.entries(scores)) { scSum += v; if (v > bestSc) { bestSc = v; bestKey = k; } }
+  const conf = Math.min(98, Math.max(46, Math.round((bestSc / Math.max(1e-4, scSum)) * 148)));
+  const symAxis = (rollCnt >= 1 && rollCnt <= 2) ? rVec.indexOf(Math.min(...rVec)) : 2;
+
+  const matCn = medCent >= 3300 ? "硬质高弹 (金属 / 硬塑)"
+    : medCent >= 1550 ? "中等硬度 (PVC / 树脂)" : "软质高阻尼 (毛绒 / 泡棉)";
+
+  // 12x12x12 Volumetric Density Grid + Orthogonal Slice Projections (XY, XZ, YZ)
+  const N = 12;
+  const voxels = [];
+  const sliceXY = new Float32Array(N * N);
+  const sliceXZ = new Float32Array(N * N);
+  const sliceYZ = new Float32Array(N * N);
+  const oc = [comCm[0]*0.32, comCm[1]*0.32, -0.34*(cfg.lz - objDim[2]) + comCm[2]*0.2];
+  let maxD = 1e-5;
+
+  for (let iz=0; iz<N; iz++) {
+    const z = -cfg.lz/2 + cfg.lz*(iz+0.5)/N;
+    for (let iy=0; iy<N; iy++) {
+      const y = -cfg.ly/2 + cfg.ly*(iy+0.5)/N;
+      for (let ix=0; ix<N; ix++) {
+        const x = -cfg.lx/2 + cfg.lx*(ix+0.5)/N;
+        const nx = (x - oc[0]) / Math.max(0.4, objDim[0]*0.5);
+        const ny = (y - oc[1]) / Math.max(0.4, objDim[1]*0.5);
+        const nz = (z - oc[2]) / Math.max(0.4, objDim[2]*0.5);
+        let dShape = 0;
+        if (bestKey === 'SPHERE') dShape = Math.hypot(nx, ny, nz);
+        else if (bestKey === 'CYLINDER') dShape = Math.max(Math.abs(nz), Math.hypot(nx, ny));
+        else if (bestKey === 'ASYMMETRIC_FIGURINE') {
+          const cs = Math.sign(comNorm[2]) || -1;
+          const tap = Math.max(0.42, Math.min(1.38, 1 + 0.38 * cs * nz));
+          dShape = Math.max(Math.abs(nz), Math.hypot(nx, ny) / tap);
+        } else if (bestKey === 'L_COMPOSITE') {
+          const b1 = Math.max(Math.abs(nx*1.15 - comNorm[0]*0.35), Math.abs(ny*1.15), Math.abs(nz*1.05 - comNorm[2]*0.45));
+          const b2 = Math.max(Math.abs(nx*1.8 - comNorm[0]*0.75), Math.abs(ny*1.4), Math.abs(nz*1.6 + comNorm[2]*0.35));
+          dShape = Math.min(b1, b2);
+        } else if (bestKey === 'MULTI_PART') {
+          dShape = Math.min(Math.hypot(nx+0.42,ny+0.25,nz+0.2)/0.62, Math.hypot(nx-0.45,ny-0.28,nz-0.15)/0.52);
+        } else dShape = Math.pow(nx**4 + ny**4 + nz**4, 0.25);
+
+        const d = (1 / (1 + Math.exp(5.5*(dShape - 1.02)))) * Math.exp(1.35*(nx*comNorm[0]+ny*comNorm[1]+nz*comNorm[2]));
+        if (d > maxD) maxD = d;
+        voxels.push({ x, y, z, d, ix, iy, iz });
+      }
+    }
+  }
+  let maxXY=1e-5, maxXZ=1e-5, maxYZ=1e-5;
+  for (const v of voxels) {
+    v.d /= maxD;
+    sliceXY[v.iy*N + v.ix] += v.d;
+    sliceXZ[v.iz*N + v.ix] += v.d;
+    sliceYZ[v.iz*N + v.iy] += v.d;
+    if (sliceXY[v.iy*N + v.ix] > maxXY) maxXY = sliceXY[v.iy*N + v.ix];
+    if (sliceXZ[v.iz*N + v.ix] > maxXZ) maxXZ = sliceXZ[v.iz*N + v.ix];
+    if (sliceYZ[v.iz*N + v.iy] > maxYZ) maxYZ = sliceYZ[v.iz*N + v.iy];
+  }
+  for (let i=0; i<N*N; i++) { sliceXY[i]/=maxXY; sliceXZ[i]/=maxXZ; sliceYZ[i]/=maxYZ; }
+
+  // Build True 3D Shaded Triangulated Solid Mesh deformed by 6-wall contact profiles!
+  const solidMesh = build3DSolidMesh(bestKey, objDim, oc, comNorm, wallHardness, symAxis);
+
+  // 48D Rotation-Invariant Multimodal Fingerprint
+  const fp48 = new Array(48).fill(0);
+  const nd = [objDim[0]/cfg.lx, objDim[1]/cfg.ly, objDim[2]/cfg.lz].sort((a,b)=>a-b);
+  fp48[0]=nd[0]; fp48[1]=nd[1]; fp48[2]=nd[2];
+  fp48[3]=iso; fp48[4]=objDim.slice().sort((a,b)=>a-b)[1]/Math.max(0.5,Math.max(...objDim));
+  fp48[5]=Math.log(1+massG)/Math.log(1001);
+  fp48[6]=Math.min(1.5, (massG/Math.max(1,objDim[0]*objDim[1]*objDim[2]))/3);
+  const ac = comNorm.map(v=>Math.abs(v)).sort((a,b)=>a-b);
+  fp48[7]=ac[0]; fp48[8]=ac[1]; fp48[9]=ac[2];
+  const sr = rVec.slice().sort((a,b)=>a-b);
+  fp48[10]=sr[0]; fp48[11]=sr[1]; fp48[12]=sr[2];
+  fp48[16]=fillRatio; fp48[17]=rest; fp48[18]=avgMulti; fp48[19]=avgLra;
+  for (let b=0; b<16; b++) fp48[28+b] = probes.reduce((s,p)=>s+(p.bands16[b]||0.5),0)/Math.max(1,probes.length);
+  fp48[44]=comNorm[0]*0.5+0.5; fp48[45]=comNorm[1]*0.5+0.5; fp48[46]=comNorm[2]*0.5+0.5; fp48[47]=ecc;
+
+  const notes = [
+    `有效碰撞脉冲 ${allImpacts.length} 次 · 反冲动量融合马达导纳解算质量 ${massG.toFixed(1)} g。`,
+    `三轴间隙 ΔX=${gapCm[0].toFixed(1)} · ΔY=${gapCm[1].toFixed(1)} · ΔZ=${gapCm[2].toFixed(1)} cm，重建三维实体网格 ${solidMesh.tris.length} 个面片。`,
+    `六面陀螺仪角冲量定位重心：(${comCm[0]>=0?'+':''}${comCm[0].toFixed(1)}, ${comCm[1]>=0?'+':''}${comCm[1].toFixed(1)}, ${comCm[2]>=0?'+':''}${comCm[2].toFixed(1)}) cm。`
+  ];
+
+  return {
+    cfg, massG, massRange: [massG*0.86, massG*1.14], objDim, gapCm, comCm, comNorm, oc,
+    fillRatio, shapeKey: bestKey, conf, matCn, rest, voxels, sliceXY, sliceXZ, sliceYZ,
+    solidMesh, fp48, notes
+  };
+}
+
+/**
+ * Parametric + 6-Wall Contact-Deformed 3D Triangulated Solid Mesh Builder.
+ * Generates smooth shaded 3D geometry with per-face mass-density weight scores.
+ */
+function build3DSolidMesh(shapeKey, dim, oc, comNorm, wallHardness, symAxis) {
+  const verts = [];
+  const tris = [];
+  const rx = dim[0]*0.5, ry = dim[1]*0.5, rz = dim[2]*0.5;
+
+  function addParametricSurface(uSteps, vSteps, evalFn) {
+    const baseIdx = verts.length;
+    for (let iv = 0; iv <= vSteps; iv++) {
+      const v = iv / vSteps;
+      for (let iu = 0; iu <= uSteps; iu++) {
+        const u = iu / uSteps;
+        verts.push(evalFn(u, v));
+      }
+    }
+    const stride = uSteps + 1;
+    for (let iv = 0; iv < vSteps; iv++) {
+      for (let iu = 0; iu < uSteps; iu++) {
+        const a = baseIdx + iv*stride + iu;
+        const b = a + 1;
+        const c = a + stride;
+        const d = c + 1;
+        tris.push([a, b, d], [a, d, c]);
+      }
+    }
+  }
+
+  function addSuperEllipsoid(cx, cy, cz, sx, sy, sz, expP, taperFn) {
+    addParametricSurface(22, 16, (u, v) => {
+      const phi = (v - 0.5) * Math.PI; // -pi/2 .. +pi/2
+      const theta = u * Math.PI * 2;
+      const cp = Math.cos(phi), sp = Math.sin(phi);
+      const ct = Math.cos(theta), st = Math.sin(theta);
+      const e = 2 / expP;
+      const sgnPow = (val, p) => Math.sign(val) * Math.pow(Math.abs(val), p);
+      let nx = sgnPow(cp, e) * sgnPow(ct, e);
+      let ny = sgnPow(cp, e) * sgnPow(st, e);
+      let nz = sgnPow(sp, e);
+      if (taperFn) {
+        const sc = taperFn(nz);
+        nx *= sc; ny *= sc;
+      }
+      // Subtle 6-wall contact curvature modulation
+      const hMod = nz < 0 ? (wallHardness[4] < 2200 ? 1.06 : 0.96) : (wallHardness[5] > 3000 ? 0.92 : 1.0);
+      nx *= hMod; ny *= hMod;
+      const wDensity = Math.max(0, Math.min(1, 0.5 + 0.52*(nx*comNorm[0] + ny*comNorm[1] + nz*comNorm[2])));
+      return { x: cx + nx*sx, y: cy + ny*sy, z: cz + nz*sz, w: wDensity };
+    });
+  }
+
+  if (shapeKey === 'SPHERE') {
+    addSuperEllipsoid(oc[0], oc[1], oc[2], rx, ry, rz, 2.0, null);
+  } else if (shapeKey === 'CYLINDER') {
+    // Beveled cylinder via high vertical exponent + circular cross-section
+    addParametricSurface(24, 16, (u, v) => {
+      const phi = (v - 0.5) * Math.PI;
+      const theta = u * Math.PI * 2;
+      const sgnPow = (val, p) => Math.sign(val) * Math.pow(Math.abs(val), p);
+      const nz = sgnPow(Math.sin(phi), 0.24);
+      const rad = sgnPow(Math.cos(phi), 0.24);
+      const nx = rad * Math.cos(theta);
+      const ny = rad * Math.sin(theta);
+      const wDensity = Math.max(0, Math.min(1, 0.5 + 0.52*(nx*comNorm[0] + ny*comNorm[1] + nz*comNorm[2])));
+      return { x: oc[0] + nx*rx, y: oc[1] + ny*ry, z: oc[2] + nz*rz, w: wDensity };
+    });
+  } else if (shapeKey === 'ASYMMETRIC_FIGURINE') {
+    // Sculpted multi-tier figurine: weighted pedestal base + tapered waist + rounded head/torso
+    const heavyBottom = comNorm[2] <= 0;
+    addParametricSurface(24, 22, (u, v) => {
+      const t = v; // 0 = bottom, 1 = top
+      const nz = t * 2 - 1;
+      const s = heavyBottom ? t : (1 - t); // 0 = heavy base end, 1 = light top end
+      // Sculpted lathed silhouette profile r(s)
+      let prof;
+      if (s < 0.04) prof = (s / 0.04) * 0.96;
+      else if (s < 0.22) prof = 0.98 - (s - 0.04) * 0.35; // Wide weighted base
+      else if (s < 0.58) prof = 0.78 - Math.sin((s - 0.22)/0.36 * Math.PI) * 0.24; // Sculpted torso/waist
+      else if (s < 0.92) prof = 0.62 * Math.sin(((s - 0.55) / 0.42) * Math.PI * 0.85) + 0.14; // Rounded upper head
+      else prof = Math.max(0, (1 - s) / 0.08) * 0.42;
+
+      const theta = u * Math.PI * 2;
+      const nx = prof * Math.cos(theta);
+      const ny = prof * Math.sin(theta) * 0.92;
+      const wDensity = Math.max(0, Math.min(1, 0.5 + 0.65*(nx*comNorm[0] + ny*comNorm[1] + nz*comNorm[2])));
+      return { x: oc[0] + nx*rx, y: oc[1] + ny*ry, z: oc[2] + nz*rz, w: wDensity };
+    });
+  } else if (shapeKey === 'L_COMPOSITE') {
+    // Dual-lobe asymmetric L-shaped solid composite aligned with 2-axis CoM offset
+    const sx = Math.sign(comNorm[0]) || 1, sz = Math.sign(comNorm[2]) || -1;
+    addSuperEllipsoid(oc[0] + sx*rx*0.18, oc[1], oc[2] + sz*rz*0.32, rx*0.82, ry*0.82, rz*0.56, 3.8, null);
+    addSuperEllipsoid(oc[0] + sx*rx*0.42, oc[1], oc[2] - sz*rz*0.26, rx*0.46, ry*0.66, rz*0.68, 3.8, null);
+  } else if (shapeKey === 'MULTI_PART') {
+    // Two distinct shaded solid sub-objects
+    addSuperEllipsoid(oc[0] - rx*0.34, oc[1] - ry*0.18, oc[2] - rz*0.16, rx*0.58, ry*0.58, rz*0.58, 2.5, null);
+    addSuperEllipsoid(oc[0] + rx*0.38, oc[1] + ry*0.22, oc[2] + rz*0.18, rx*0.46, ry*0.46, rz*0.46, 3.4, null);
+  } else if (shapeKey === 'SOFT_FILLED') {
+    addSuperEllipsoid(oc[0], oc[1], oc[2], rx, ry, rz, 2.6, null);
+  } else {
+    // CUBOID: Apple-style smooth beveled rounded block
+    addSuperEllipsoid(oc[0], oc[1], oc[2], rx, ry, rz, 4.4, null);
+  }
+
+  return { verts, tris };
+}
+
+// ======================== SANDBOX PRESETS ========================
+const SANDBOX_OBJS = [
+  { mass: 85, dim: [4.8, 4.5, 8.6], comN: [0.08, -0.10, -0.45], roll: [false,false,false], hz: 2650, asymZ: 0.58, parts: 1 },
+  { mass: 130, dim: [4.2, 4.2, 4.2], comN: [0, 0, 0], roll: [true,true,true], hz: 4800, asymZ: 0, parts: 1 },
+  { mass: 70, dim: [4.6, 4.6, 8.2], comN: [0, 0, -0.05], roll: [true,true,false], hz: 3600, asymZ: 0.05, parts: 1 },
+  { mass: 48, dim: [4.0, 4.2, 5.5], comN: [-0.15, 0.12, -0.18], roll: [false,false,false], hz: 3200, asymZ: 0.15, parts: 2 },
+  { mass: 95, dim: [5.2, 4.6, 8.0], comN: [0.42, -0.08, -0.44], roll: [false,false,false], hz: 2900, asymZ: 0.25, parts: 1 }
+];
+
+function runSandboxPreset(idx) {
+  closeModals();
+  const pr = SANDBOX_OBJS[idx];
+  const simCfg = { lx: 7.5, ly: 7.5, lz: 11.0, bm: 28, pm: 205, calib: 1.0 };
+  const spans = [simCfg.lx, simCfg.ly, simCfg.lz];
+  const fs = 450, dt = 1/fs, N = Math.floor(3.2 * fs);
+
+  const stepsData = STEPS.map(st => {
+    const ax = st.boxAxis;
+    const gapM = Math.max(0.002, (spans[ax] - pr.dim[ax]) * 0.01);
+    const mu = pr.roll[ax] ? 0.025 : 0.24;
+    const rest = Math.min(0.78, 0.22 + pr.hz / 8500);
+    const mSys = simCfg.bm + simCfg.pm;
+    let s = 0, vr = 0;
+    const impacts = [], imu = [];
+    for (let i=0; i<N; i++) {
+      const t = i * dt;
+      const ha = 13.5 * Math.sin(2 * Math.PI * 2.15 * t);
+      const fr = Math.abs(vr) > 0.002 ? -mu * 9.81 * Math.sign(vr) : 0;
+      const net = (Math.abs(vr) < 0.002 && Math.abs(ha) < mu * 9.81) ? 0 : (-ha + fr);
+      vr += net * dt; s += vr * dt;
+      if (s >= gapM*0.5 && vr > 0.04) {
+        s = gapM*0.5; impacts.push([t, 1, Math.abs(vr)]);
+        if (pr.parts > 1) impacts.push([t+0.038, 1, Math.abs(vr)*0.55]);
+        vr = -vr * rest;
+      } else if (s <= -gapM*0.5 && vr < -0.04) {
+        s = -gapM*0.5; impacts.push([t, -1, Math.abs(vr)]);
+        if (pr.parts > 1) impacts.push([t+0.038, -1, Math.abs(vr)*0.55]);
+        vr = -vr * rest;
+      }
+      let recA = 0, gBx = 0, gBy = 0, gBz = 0;
+      for (const [ti, sgn, vi] of impacts) {
+        const tau = t - ti;
+        if (tau >= -0.005 && tau <= 0.018) {
+          const dv = (1 + rest) * (pr.mass / (mSys + pr.mass)) * vi;
+          const sig = 0.0022;
+          const g = Math.exp(-0.5*(tau/sig)**2) / (sig * Math.sqrt(2*Math.PI));
+          const fa = sgn * dv * g;
+          recA += fa;
+          const cx = pr.comN[0]*0.5*pr.dim[0]*0.01, cy = pr.comN[1]*0.5*pr.dim[1]*0.01, cz = pr.comN[2]*0.5*pr.dim[2]*0.01;
+          if (ax===0) { gBy += cz*fa*18; gBz += -cy*fa*18; }
+          else if (ax===1) { gBx += -cz*fa*18; gBz += cx*fa*18; }
+          else { gBx += cy*fa*18; gBy += -cx*fa*18; }
+        }
+      }
+      const tot = ha + recA;
+      const px = st.phoneAxis === 0 ? tot : 0, py = st.phoneAxis === 1 ? tot : 0;
+      const [pgx, pgy, pgz] = st.idx===0 ? [gBx,gBy,gBz] : st.idx===1 ? [gBx,gBz,-gBy] : [-gBz,gBy,gBx];
+      imu.push({ tSec: t, ax: px, ay: py, az: 0, gx: pgx, gy: pgy, gz: pgz });
+    }
+    const audio = [];
+    for (let j=0; j<600; j++) {
+      const t = j / 187.5;
+      let rms = pr.roll[ax] ? 0.042 : 0.008, peak = rms*1.5, cent = 1100;
+      for (const [ti, sgn, vi] of impacts) {
+        const tau = t - ti;
+        if (tau >= -0.004 && tau <= 0.022) {
+          const amp = 0.35 * vi * Math.exp(-Math.max(0,tau)/0.0055);
+          if (amp > peak) {
+            peak = amp; rms = amp*0.55;
+            const zm = ax===2 ? (sgn>0 ? 1+pr.asymZ : 1-0.5*pr.asymZ) : 1;
+            cent = pr.hz * zm;
+          }
+        }
+      }
+      audio.push({ tSec: t, rms, peak, centroid: cent });
+    }
+    const fill = (pr.dim[0]*pr.dim[1]*pr.dim[2]) / (7.5*7.5*11);
+    const lra = 0.72 * (205 / (205 + 28 + pr.mass*0.55));
+    return { step: st, fs, imu, audio, probe: { face: st.probed, lraRms: lra, resPeakHz: 280+520*fill, decayMs: 28, bands16: new Float32Array(16).fill(0.5) } };
+  });
+
+  displayResult(solveTomography(simCfg, stepsData));
+}
+
+// ======================== FINGERPRINT MATCHER & UI ========================
+function matchFingerprints(res) {
+  const weights = new Float32Array(48).fill(1);
+  for (let i=0;i<=6;i++) weights[i]=2.6;
+  for (let i=7;i<=19;i++) weights[i]=2.1;
+  for (let i=28;i<=43;i++) weights[i]=0.75;
+  return fpStore.map(e => {
+    let sq=0, ws=0, dot=0, nq=0, np=0;
+    for (let i=0;i<48;i++) {
+      const w = weights[i], q = res.fp48[i]||0, p = e.vec[i]||0;
+      sq += w*(q-p)*(q-p); ws += w; dot += w*q*p; nq += w*q*q; np += w*p*p;
+    }
+    const rms = Math.sqrt(sq / ws);
+    const cos = dot / Math.max(1e-8, Math.sqrt(nq)*Math.sqrt(np));
+    const g = Math.exp(-(rms*rms)/(2*0.165*0.165));
+    const mp = e.mass ? Math.exp(-1.4 * ((res.massG - e.mass)/e.mass)**2) : 1;
+    const sim = Math.min(99.9, (0.68*g + 0.32*((cos+1)*0.5)) * (0.78 + 0.22*mp) * 100);
+    return { entry: e, sim };
+  }).sort((a,b) => b.sim - a.sim).slice(0, 3);
+}
+
+function setViewMode(m) {
+  viewMode = m;
+  document.getElementById('segSolid').classList.toggle('active', m === 'SOLID');
+  document.getElementById('segHeat').classList.toggle('active', m === 'HEAT');
+  document.getElementById('segSlice').classList.toggle('active', m === 'SLICE');
+  document.getElementById('resShapePill').textContent = m === 'SOLID' ? '立体实体网格' : m === 'HEAT' ? '三维质量密度云' : '三面正交切面投影';
+}
+
+function displayResult(res) {
+  latestResult = res;
+  document.getElementById('mMass').textContent = `${res.massG.toFixed(1)} g`;
+  document.getElementById('mMassRange').textContent = `区间 ${res.massRange[0].toFixed(0)}–${res.massRange[1].toFixed(0)} g`;
+  document.getElementById('mDim').textContent = `${res.objDim[0].toFixed(1)}×${res.objDim[1].toFixed(1)}×${res.objDim[2].toFixed(1)}`;
+  document.getElementById('mFill').textContent = `占盒体积 ${(res.fillRatio*100).toFixed(0)}%`;
+
+  const bias = [];
+  if (Math.abs(res.comCm[2]) >= 0.35) bias.push(res.comCm[2] < 0 ? `偏底 ${Math.abs(res.comCm[2]).toFixed(1)}cm` : `偏顶 ${res.comCm[2].toFixed(1)}cm`);
+  if (Math.abs(res.comCm[0]) >= 0.35) bias.push(res.comCm[0] > 0 ? `偏右 ${res.comCm[0].toFixed(1)}cm` : `偏左 ${Math.abs(res.comCm[0]).toFixed(1)}cm`);
+  document.getElementById('mCom').textContent = bias.length ? bias.join(' · ') : '重心居中';
+  document.getElementById('mComCoord').textContent = `X${res.comCm[0]>=0?'+':''}${res.comCm[0].toFixed(1)} Y${res.comCm[1]>=0?'+':''}${res.comCm[1].toFixed(1)} Z${res.comCm[2]>=0?'+':''}${res.comCm[2].toFixed(1)}`;
+
+  document.getElementById('mShape').textContent = SHAPES[res.shapeKey].cn;
+  document.getElementById('mMat').textContent = res.matCn;
+  document.getElementById('resSubtitle').textContent = `${SHAPES[res.shapeKey].cn} · 置信度 ${res.conf}%`;
+
+  const matches = matchFingerprints(res);
+  const mc = document.getElementById('resMatches');
+  if (!matches.length) {
+    mc.innerHTML = `<div style="font-size:13px; color:var(--ink3);">暂无图鉴样本，点右上角【+ 存入图鉴】即可建立指纹库。</div>`;
+  } else {
+    mc.innerHTML = matches.map((m, i) => `
+      <div class="match-chip">
+        <span><b>${i+1}. ${m.entry.name}</b> <span style="color:var(--ink3); font-size:12px;">${m.entry.series}</span></span>
+        <span class="match-score">${m.sim.toFixed(1)}%</span>
+      </div>
+    `).join('');
+  }
+  document.getElementById('resNotes').innerHTML = res.notes.join('<br>');
+  showPage('pageResult');
+}
+
+function openResultTab() {
+  if (!latestResult) runSandboxPreset(0);
+  else showPage('pageResult');
+}
+
+function toggleCustomParams() {
+  const d = document.getElementById('customDrawer');
+  const open = d.classList.toggle('open');
+  document.getElementById('customArrow').textContent = open ? '收起 ⌃' : '展开 ⌄';
+}
+function syncBoxPreview() {
+  readBoxConfig();
+  document.getElementById('homeDimPill').textContent = `${boxCfg.lx.toFixed(1)} × ${boxCfg.ly.toFixed(1)} × ${boxCfg.lz.toFixed(1)} cm`;
+}
+function onBoxPresetChange() {
+  const p = BOX_PRESETS[parseInt(document.getElementById('presetBox').value, 10)];
+  document.getElementById('inLx').value = p.lx;
+  document.getElementById('inLy').value = p.ly;
+  document.getElementById('inLz').value = p.lz;
+  document.getElementById('inBoxM').value = p.bm;
+  document.getElementById('inPhoneM').value = p.pm;
+  syncBoxPreview();
+}
+function readBoxConfig() {
+  boxCfg.lx = parseFloat(document.getElementById('inLx').value) || 7.5;
+  boxCfg.ly = parseFloat(document.getElementById('inLy').value) || 7.5;
+  boxCfg.lz = parseFloat(document.getElementById('inLz').value) || 11.0;
+  boxCfg.bm = parseFloat(document.getElementById('inBoxM').value) || 28;
+  boxCfg.pm = parseFloat(document.getElementById('inPhoneM').value) || 205;
+}
+function openSaveFpModal() { document.getElementById('modalFp').classList.add('show'); }
+function openSandboxModal() { document.getElementById('modalSandbox').classList.add('show'); }
+function closeModals() { document.querySelectorAll('.modal-mask').forEach(m => m.classList.remove('show')); }
+
+function confirmSaveFp() {
+  if (!latestResult) return;
+  const series = document.getElementById('fpSeries').value.trim() || '默认系列';
+  const name = document.getElementById('fpName').value.trim() || (SHAPES[latestResult.shapeKey].cn + '_样本');
+  const trueM = parseFloat(document.getElementById('fpMass').value);
+  if (!isNaN(trueM) && trueM > 2) {
+    const unscaled = latestResult.massG / Math.max(0.1, boxCfg.calib);
+    boxCfg.calib = Math.max(0.25, Math.min(4.0, 0.35*boxCfg.calib + 0.65*(trueM / Math.max(1, unscaled))));
+    localStorage.setItem('box_calib_v1', boxCfg.calib.toFixed(4));
+    latestResult.massG = trueM;
+  }
+  const ex = fpStore.find(e => e.name.toLowerCase()===name.toLowerCase() && e.series.toLowerCase()===series.toLowerCase());
+  if (ex) {
+    for (let i=0;i<48;i++) ex.vec[i] = (ex.vec[i]*ex.count + latestResult.fp48[i]) / (ex.count + 1);
+    ex.count++; if (!isNaN(trueM) && trueM > 2) ex.mass = trueM;
+  } else {
+    fpStore.unshift({ id: Date.now().toString(36), series, name, mass: (!isNaN(trueM)&&trueM>2)?trueM:null, shape: SHAPES[latestResult.shapeKey].cn, count: 1, vec: latestResult.fp48.slice() });
+  }
+  localStorage.setItem('box_fp_lib_v1', JSON.stringify(fpStore));
+  closeModals();
+  displayResult(latestResult);
+}
+
+function refreshLibUI() {
+  document.getElementById('libSummary').textContent = `已存 ${fpStore.length} 款指纹 · 机型校准 ×${boxCfg.calib.toFixed(2)}`;
+  const list = document.getElementById('libList');
+  if (!fpStore.length) {
+    list.innerHTML = `<div class="list-row"><span class="list-val">暂无样本，完成扫描后点【+ 存入图鉴】即可添加。</span></div>`;
+    return;
+  }
+  list.innerHTML = fpStore.map(e => `
+    <div class="list-row">
+      <div>
+        <div class="list-label">${e.name}</div>
+        <div class="list-val" style="font-size:12px;">${e.series} · ${e.shape}${e.mass ? ' · '+e.mass+'g' : ''} · ×${e.count}</div>
+      </div>
+      <button class="btn btn-sm btn-ghost" style="color:var(--red);" onclick="delFp('${e.id}')">删除</button>
+    </div>
+  `).join('');
+}
+function delFp(id) { fpStore = fpStore.filter(e => e.id !== id); localStorage.setItem('box_fp_lib_v1', JSON.stringify(fpStore)); refreshLibUI(); }
+function exportLibJson() { navigator.clipboard.writeText(JSON.stringify(fpStore, null, 2)); alert("已复制图鉴 JSON 到剪贴板"); }
+function importLibJsonPrompt() {
+  const txt = prompt("粘贴导出的图鉴 JSON：");
+  if (!txt) return;
+  try { const arr = JSON.parse(txt); if (Array.isArray(arr)) { fpStore = arr; localStorage.setItem('box_fp_lib_v1', JSON.stringify(fpStore)); refreshLibUI(); } }
+  catch (e) { alert("JSON 格式错误：" + e.message); }
+}
+function resetCalib() { boxCfg.calib = 1.0; localStorage.setItem('box_calib_v1', '1.0'); refreshLibUI(); }
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('tabbar').classList.toggle('hidden', id === 'pageScan');
+  document.getElementById('tabHome').classList.toggle('active', id === 'pageHome');
+  document.getElementById('tabResult').classList.toggle('active', id === 'pageResult');
+  document.getElementById('tabLib').classList.toggle('active', id === 'pageLib');
+  document.getElementById('calibInfo').textContent = `当前克重校准系数 ×${boxCfg.calib.toFixed(2)} · 图鉴样本 ${fpStore.length} 款`;
+  if (id === 'pageLib') refreshLibUI();
+  resizeCanvases();
+}
+
+// ======================== APPLE STUDIO 3D RENDERER (SHADED MESH + HEAT + SLICES) ========================
+const homeCv = document.getElementById('homeCanvas'), homeCtx = homeCv.getContext('2d');
+const scanCv = document.getElementById('scanCanvas'), scanCtx = scanCv.getContext('2d');
+const waveCv = document.getElementById('waveCanvas'), waveCtx = waveCv.getContext('2d');
+const resCv = document.getElementById('resultCanvas'), resCtx = resCv.getContext('2d');
+
+function resizeCanvases() {
+  const dpr = window.devicePixelRatio || 1;
+  for (const [cv, c] of [[homeCv, homeCtx], [scanCv, scanCtx], [waveCv, waveCtx], [resCv, resCtx]]) {
+    if (cv.clientWidth > 0) {
+      cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+}
+window.addEventListener('resize', resizeCanvases);
+
+function bindOrbit(cv, which) {
+  let drag = false, px = 0, py = 0;
+  cv.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY;
+    if (which === 'H') { camYawH += dx*0.45; camPitchH = Math.max(-55, Math.min(68, camPitchH + dy*0.35)); }
+    else if (which === 'G') { camYawG += dx*0.45; camPitchG = Math.max(-55, Math.min(68, camPitchG + dy*0.35)); }
+    else { camYawR += dx*0.45; camPitchR = Math.max(-65, Math.min(75, camPitchR + dy*0.35)); }
+  });
+  cv.addEventListener('pointerup', () => drag = false);
+}
+bindOrbit(homeCv, 'H');
+bindOrbit(scanCv, 'G');
+bindOrbit(resCv, 'R');
+
+function camTransform(wx, wy, wz, yawD, pitchD) {
+  const y = yawD*Math.PI/180, p = pitchD*Math.PI/180;
+  const x1 = wx*Math.cos(y) - wy*Math.sin(y);
+  const y1 = wx*Math.sin(y) + wy*Math.cos(y);
+  const cy2 = wz*Math.cos(p) - y1*Math.sin(p);
+  const cz2 = wz*Math.sin(p) + y1*Math.cos(p);
+  return { x: x1, y: cy2, z: cz2 };
+}
+
+function projW(wx, wy, wz, yawD, pitchD, cx, cy, sc) {
+  const c = camTransform(wx, wy, wz, yawD, pitchD);
+  const k = 42 / Math.max(12, 42 + c.z*0.45);
+  return { sx: cx + c.x*sc*k, sy: cy - c.y*sc*k, d: c.z, cx: c.x, cy: c.y };
+}
+
+function corners3(lx, ly, lz) {
+  const x=lx/2, y=ly/2, z=lz/2;
+  return [[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]];
+}
+
+function heatAppleCol(t, alphaMul = 1) {
+  const a = ((0.16 + 0.62*t*t) * alphaMul).toFixed(2);
+  if (t < 0.45) { const k = t/0.45; return `rgba(${Math.round(0+48*k)},${Math.round(122+77*k)},${Math.round(255-166*k)},${a})`; }
+  if (t < 0.78) { const k = (t-0.45)/0.33; return `rgba(${Math.round(48+207*k)},${Math.round(199-50*k)},${Math.round(89*(1-k))},${a})`; }
+  const k = (t-0.78)/0.22; return `rgba(255,${Math.round(149-90*k)},${Math.round(48*k)},${a})`;
+}
+
+/**
+ * Renders directional-lit 3D solid mesh with smooth studio Lambert + Blinn-Phong specular + weight-core tint.
+ */
+function renderShadedSolidMesh(ctx, mesh, yawD, pitchD, cx, cy, sc) {
+  const pVerts = mesh.verts.map(v => {
+    const p = projW(v.x, v.y, v.z, yawD, pitchD, cx, cy, sc);
+    return { sx: p.sx, sy: p.sy, d: p.d, cx: p.cx, cy: p.cy, cz: p.d, w: v.w };
+  });
+
+  // Key light + fill light in camera space
+  const lx = -0.45, ly = 0.62, lz = -0.64;
+  const drawTris = [];
+
+  for (const [ia, ib, ic] of mesh.tris) {
+    const a = pVerts[ia], b = pVerts[ib], c = pVerts[ic];
+    // 2D winding check + 3D normal in camera space
+    const e1x = b.cx - a.cx, e1y = b.cy - a.cy, e1z = b.cz - a.cz;
+    const e2x = c.cx - a.cx, e2y = c.cy - a.cy, e2z = c.cz - a.cz;
+    let nx = e1y*e2z - e1z*e2y, ny = e1z*e2x - e1x*e2z, nz = e1x*e2y - e1y*e2x;
+    const nLen = Math.hypot(nx, ny, nz);
+    if (nLen < 1e-6) continue;
+    nx /= nLen; ny /= nLen; nz /= nLen;
+    // Ensure normal points toward viewer (-Z in camera space) for two-sided clean shading
+    if (nz > 0) { nx = -nx; ny = -ny; nz = -nz; }
+
+    const diff = Math.max(0, nx*lx + ny*ly + nz*lz);
+    const fill = Math.max(0, nx*0.55 - ny*0.25 - nz*0.45) * 0.28;
+    // Half-vector specular
+    const hx = lx, hy = ly, hz = lz - 1.0;
+    const hLen = Math.hypot(hx, hy, hz);
+    const spec = Math.pow(Math.max(0, (nx*hx + ny*hy + nz*hz) / hLen), 24) * 0.42;
+    const rim = Math.pow(1 - Math.abs(nz), 2.2) * 0.16;
+
+    const shade = Math.min(1.18, 0.34 + diff*0.68 + fill + rim);
+    const wAvg = (a.w + b.w + c.w) / 3;
+
+    // Color blend: Apple Cool Blue/Titanium (light mass) -> Warm Coral/Orange (heavy CoM concentration)
+    const baseR = 28 + 215 * Math.pow(wAvg, 1.35);
+    const baseG = 128 + 25 * Math.sin(wAvg * Math.PI) - 52 * Math.pow(wAvg, 1.8);
+    const baseB = 236 - 175 * Math.pow(wAvg, 1.2);
+
+    const r = Math.min(255, Math.round(baseR * shade + 255 * spec));
+    const g = Math.min(255, Math.round(baseG * shade + 255 * spec));
+    const bl = Math.min(255, Math.round(baseB * shade + 255 * spec));
+
+    drawTris.push({
+      ax: a.sx, ay: a.sy, bx: b.sx, by: b.sy, cx: c.sx, cy: c.sy,
+      depth: (a.d + b.d + c.d) / 3,
+      col: `rgb(${r},${g},${bl})`
+    });
+  }
+
+  drawTris.sort((u, v) => v.depth - u.depth);
+  for (const t of drawTris) {
+    ctx.beginPath();
+    ctx.moveTo(t.ax, t.ay);
+    ctx.lineTo(t.bx, t.by);
+    ctx.lineTo(t.cx, t.cy);
+    ctx.closePath();
+    ctx.fillStyle = t.col;
+    ctx.fill();
+    ctx.strokeStyle = t.col;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
+}
+
+const tStart = performance.now();
+function renderLoop(now) {
+  const t = (now - tStart) * 0.001;
+
+  // 1. HOME STUDIO BOX PREVIEW
+  if (document.getElementById('pageHome').classList.contains('active') && homeCv.clientWidth > 0) {
+    const W = homeCv.clientWidth, H = homeCv.clientHeight;
+    homeCtx.clearRect(0, 0, W, H);
+    const maxD = Math.max(boxCfg.lx, boxCfg.ly, boxCfg.lz);
+    const sc = Math.min(W, H) * 0.54 / maxD;
+    const cx = W*0.5, cy = H*0.52;
+    const autoYaw = camYawH + Math.sin(t * 0.45) * 6;
+    const pts = corners3(boxCfg.lx, boxCfg.ly, boxCfg.lz).map(c => projW(c[0], c[1], c[2], autoYaw, camPitchH, cx, cy, sc));
+    const sorted = WALLS.map(w => ({ w, d: w.v.reduce((s,i)=>s+pts[i].d,0)/4 })).sort((a,b)=>b.d-a.d);
+
+    // Soft studio floor shadow
+    const sh = projW(0, 0, -boxCfg.lz*0.58, autoYaw, camPitchH, cx, cy, sc);
+    homeCtx.beginPath(); homeCtx.ellipse(sh.sx, sh.sy+6, maxD*sc*0.42, maxD*sc*0.14, 0, 0, Math.PI*2);
+    homeCtx.fillStyle = 'rgba(0,0,0,0.06)'; homeCtx.fill();
+
+    for (const {w} of sorted) {
+      homeCtx.beginPath();
+      w.v.forEach((vi,k)=>k===0?homeCtx.moveTo(pts[vi].sx,pts[vi].sy):homeCtx.lineTo(pts[vi].sx,pts[vi].sy));
+      homeCtx.closePath();
+      homeCtx.fillStyle = w.idx===5 ? 'rgba(0,113,227,0.10)' : 'rgba(255,255,255,0.58)';
+      homeCtx.fill();
+      homeCtx.strokeStyle = w.idx===5 ? 'rgba(0,113,227,0.55)' : 'rgba(29,29,31,0.18)';
+      homeCtx.lineWidth = w.idx===5 ? 1.8 : 1.2;
+      homeCtx.stroke();
+      const fx = w.v.reduce((s,i)=>s+pts[i].sx,0)/4, fy = w.v.reduce((s,i)=>s+pts[i].sy,0)/4;
+      homeCtx.fillStyle = w.idx===5 ? '#0071E3' : '#86868B';
+      homeCtx.font = '600 11px -apple-system, sans-serif'; homeCtx.textAlign = 'center';
+      homeCtx.fillText(w.short, fx, fy+4);
+    }
+  }
+
+  // 2. GUIDED 3-STEP ANIMATED SCAN
+  if (document.getElementById('pageScan').classList.contains('active') && scanCv.clientWidth > 0) {
+    const W = scanCv.clientWidth, H = scanCv.clientHeight;
+    scanCtx.clearRect(0, 0, W, H);
+    const st = STEPS[curStepIdx];
+    animRx += (st.rx - animRx) * 0.14;
+    animRy += (st.ry - animRy) * 0.14;
+    for (let i=0;i<6;i++) guideWallFlash[i] *= 0.87;
+
+    const maxD = Math.max(boxCfg.lx, boxCfg.ly, boxCfg.lz);
+    const sc = Math.min(W, H) * 0.48 / maxD;
+    const cx = W*0.5, cy = H*0.55;
+    const osc = subPhase === 'SHAKE' ? Math.sin(t*7.2)*maxD*0.12 : 0;
+    const shX = st.phoneAxis === 0 ? osc : 0, shY = st.phoneAxis === 1 ? osc : 0;
+    const rx = animRx*Math.PI/180, ry = animRy*Math.PI/180;
+
+    const pts = corners3(boxCfg.lx, boxCfg.ly, boxCfg.lz).map(c => {
+      const y1 = c[1]*Math.cos(rx) - c[2]*Math.sin(rx);
+      const z1 = c[1]*Math.sin(rx) + c[2]*Math.cos(rx);
+      const wx = c[0]*Math.cos(ry) + z1*Math.sin(ry) + shX;
+      const wz = -c[0]*Math.sin(ry) + z1*Math.cos(ry);
+      return projW(wx, y1+shY, wz, camYawG, camPitchG, cx, cy, sc);
+    });
+
+    const sorted = WALLS.map(w => ({ w, d: w.v.reduce((s,i)=>s+pts[i].d,0)/4 })).sort((a,b)=>b.d-a.d);
+    const pulse = 0.5 + 0.5*Math.sin(t*5);
+
+    for (const {w} of sorted) {
+      scanCtx.beginPath();
+      w.v.forEach((vi,k)=>k===0?scanCtx.moveTo(pts[vi].sx,pts[vi].sy):scanCtx.lineTo(pts[vi].sx,pts[vi].sy));
+      scanCtx.closePath();
+      const fl = guideWallFlash[w.idx], isP = w.idx===st.probed, isT = w.idx===st.neg||w.idx===st.pos, dn = guideWallDone[w.idx];
+      scanCtx.fillStyle = fl>0.1 ? `rgba(52,199,89,${0.25+0.5*fl})`
+        : isP ? (alignProg>=0.99?`rgba(52,199,89,${0.18+0.12*pulse})`:`rgba(0,113,227,${0.14+0.12*pulse})`)
+        : (isT&&subPhase==='SHAKE') ? `rgba(255,149,0,${0.12+0.10*pulse})`
+        : dn ? `rgba(52,199,89,0.14)` : `rgba(255,255,255,0.55)`;
+      scanCtx.fill();
+      scanCtx.lineWidth = (isP||fl>0.1)?2.6:1.3;
+      scanCtx.strokeStyle = fl>0.1?'#34C759':isP?(alignProg>=0.99?'#34C759':'#0071E3'):(isT&&subPhase==='SHAKE')?'#FF9500':dn?'#34C759':'rgba(29,29,31,0.18)';
+      scanCtx.stroke();
+
+      const fx = w.v.reduce((s,i)=>s+pts[i].sx,0)/4, fy = w.v.reduce((s,i)=>s+pts[i].sy,0)/4;
+      scanCtx.fillStyle = isP ? '#0071E3' : dn ? '#248A3D' : (isT&&subPhase==='SHAKE') ? '#C96A00' : '#6E6E73';
+      scanCtx.font = '600 12px -apple-system, sans-serif'; scanCtx.textAlign = 'center';
+      scanCtx.fillText(isP?`贴${w.short}`:(isT&&subPhase==='SHAKE')?`${w.short} ${guideWallHits[w.idx]}/3`:dn?`${w.short} ✓`:w.short, fx, fy+4);
+    }
+
+    // Sleek Titanium Apple Smartphone Docking Animation
+    const topZ = curStepIdx===0 ? boxCfg.lz/2 : curStepIdx===1 ? boxCfg.ly/2 : boxCfg.lx/2;
+    const hov = subPhase==='WAIT_POSE' ? (1-alignProg)*maxD*0.22 + 0.25 : 0.18;
+    const pw = maxD*0.23, ph = maxD*0.44;
+    const rr = subPhase==='WAIT_POSE' ? liveRoll*Math.PI/180 : 0, pr = subPhase==='WAIT_POSE' ? livePitch*Math.PI/180 : 0;
+    const pPts = [[-pw,-ph],[pw,-ph],[pw,ph],[-pw,ph]].map(([lx,ly]) =>
+      projW(lx+shX, ly+shY, topZ+hov+(-lx*Math.sin(rr)+ly*Math.sin(pr)), camYawG, camPitchG, cx, cy, sc));
+    scanCtx.beginPath(); pPts.forEach((p,k)=>k===0?scanCtx.moveTo(p.sx,p.sy):scanCtx.lineTo(p.sx,p.sy)); scanCtx.closePath();
+    const ok = alignProg>=0.99 || subPhase!=='WAIT_POSE';
+    scanCtx.fillStyle = ok ? 'rgba(52,199,89,0.22)' : 'rgba(29,29,31,0.12)'; scanCtx.fill();
+    scanCtx.strokeStyle = ok ? '#34C759' : '#1D1D1F'; scanCtx.lineWidth = 2.2; scanCtx.stroke();
+
+    if (subPhase === 'SONAR') {
+      const c0 = projW(0,0,topZ*0.2,camYawG,camPitchG,cx,cy,sc);
+      for (let k=0;k<3;k++) {
+        const phs = (t*1.5 + k*0.33)%1;
+        scanCtx.beginPath(); scanCtx.arc(c0.sx, c0.sy, (0.12+phs*0.8)*maxD*sc*0.68, 0, Math.PI*2);
+        scanCtx.strokeStyle = `rgba(0,113,227,${(1-phs)*0.72})`; scanCtx.lineWidth = 2.2; scanCtx.stroke();
+      }
+    }
+    if (subPhase === 'SHAKE') {
+      const sp = maxD*0.74;
+      const a = st.phoneAxis===0 ? projW(-sp+osc,0,topZ+1.2,camYawG,camPitchG,cx,cy,sc) : projW(0,-sp+osc,topZ+1.2,camYawG,camPitchG,cx,cy,sc);
+      const b = st.phoneAxis===0 ? projW(sp+osc,0,topZ+1.2,camYawG,camPitchG,cx,cy,sc) : projW(0,sp+osc,topZ+1.2,camYawG,camPitchG,cx,cy,sc);
+      scanCtx.beginPath(); scanCtx.moveTo(a.sx,a.sy); scanCtx.lineTo(b.sx,b.sy);
+      scanCtx.strokeStyle = '#0071E3'; scanCtx.lineWidth = 3.6; scanCtx.lineCap = 'round'; scanCtx.stroke();
+    }
+
+    // Ultra-clean minimalist sensor strip
+    const wW = waveCv.clientWidth, wH = waveCv.clientHeight;
+    waveCtx.clearRect(0,0,wW,wH);
+    waveCtx.beginPath();
+    waveImu.forEach((v,i)=>{ const x=10+i*(wW-20)/119, y=wH*0.5-v*wH*0.36; i===0?waveCtx.moveTo(x,y):waveCtx.lineTo(x,y); });
+    waveCtx.strokeStyle='#0071E3'; waveCtx.lineWidth=1.8; waveCtx.stroke();
+    waveCtx.beginPath();
+    waveMic.forEach((v,i)=>{ const x=10+i*(wW-20)/119, y=wH-6-v*wH*0.65; i===0?waveCtx.moveTo(x,y):waveCtx.lineTo(x,y); });
+    waveCtx.strokeStyle='#FF3B30'; waveCtx.lineWidth=1.5; waveCtx.stroke();
+  }
+
+  // 3. RESULT 3D STUDIO MODEL VIEWER (SOLID MESH / HEAT CLOUD / 3-WALL SLICES)
+  if (document.getElementById('pageResult').classList.contains('active') && latestResult && resCv.clientWidth > 0) {
+    const W = resCv.clientWidth, H = resCv.clientHeight;
+    resCtx.clearRect(0,0,W,H);
+    const cfg = latestResult.cfg;
+    const maxD = Math.max(cfg.lx, cfg.ly, cfg.lz);
+    const sc = Math.min(W, H)*0.52 / maxD;
+    const cx = W*0.5, cy = H*0.53;
+    const pts = corners3(cfg.lx, cfg.ly, cfg.lz).map(c => projW(c[0],c[1],c[2],camYawR,camPitchR,cx,cy,sc));
+    const sorted = WALLS.map(w => ({ w, d: w.v.reduce((s,i)=>s+pts[i].d,0)/4 })).sort((a,b)=>b.d-a.d);
+
+    // Studio soft ground shadow
+    const sh = projW(0, 0, -cfg.lz*0.58, camYawR, camPitchR, cx, cy, sc);
+    resCtx.beginPath(); resCtx.ellipse(sh.sx, sh.sy+6, maxD*sc*0.44, maxD*sc*0.14, 0, 0, Math.PI*2);
+    resCtx.fillStyle = 'rgba(0,0,0,0.065)'; resCtx.fill();
+
+    const drawGlass = (w, back) => {
+      resCtx.beginPath(); w.v.forEach((vi,k)=>k===0?resCtx.moveTo(pts[vi].sx,pts[vi].sy):resCtx.lineTo(pts[vi].sx,pts[vi].sy)); resCtx.closePath();
+      resCtx.fillStyle = back ? 'rgba(255,255,255,0.48)' : 'rgba(255,255,255,0.06)'; resCtx.fill();
+      resCtx.strokeStyle = back ? 'rgba(29,29,31,0.12)' : 'rgba(29,29,31,0.24)'; resCtx.lineWidth = back ? 1.0 : 1.4; resCtx.stroke();
+    };
+    for (let i=0;i<3;i++) drawGlass(sorted[i].w, true);
+
+    if (viewMode === 'SOLID') {
+      renderShadedSolidMesh(resCtx, latestResult.solidMesh, camYawR, camPitchR, cx, cy, sc);
+    } else if (viewMode === 'HEAT') {
+      const vList = latestResult.voxels.filter(v=>v.d>=0.20).map(v => {
+        const p = projW(v.x, v.y, v.z, camYawR, camPitchR, cx, cy, sc);
+        return { sx: p.sx, sy: p.sy, depth: p.d, d: v.d };
+      }).sort((a,b)=>b.depth - a.depth);
+      const br = (Math.min(cfg.lx,cfg.ly,cfg.lz)/12)*sc*0.85;
+      for (const v of vList) {
+        resCtx.beginPath(); resCtx.arc(v.sx, v.sy, br*(0.55+0.72*v.d), 0, Math.PI*2);
+        resCtx.fillStyle = heatAppleCol(v.d); resCtx.fill();
+      }
+    } else {
+      // 3-Wall Orthogonal Tomographic Density Slice Projections (XY floor, XZ back, YZ left)
+      const N = 12;
+      const cellR = (Math.min(cfg.lx,cfg.ly,cfg.lz)/N)*sc*0.72;
+      for (let a=0; a<N; a++) {
+        for (let b=0; b<N; b++) {
+          const dXY = latestResult.sliceXY[b*N + a];
+          if (dXY > 0.14) {
+            const p = projW(-cfg.lx/2 + cfg.lx*(a+0.5)/N, -cfg.ly/2 + cfg.ly*(b+0.5)/N, -cfg.lz/2, camYawR, camPitchR, cx, cy, sc);
+            resCtx.beginPath(); resCtx.arc(p.sx, p.sy, cellR*0.85, 0, Math.PI*2);
+            resCtx.fillStyle = heatAppleCol(dXY, 0.9); resCtx.fill();
+          }
+          const dXZ = latestResult.sliceXZ[b*N + a];
+          if (dXZ > 0.14) {
+            const p = projW(-cfg.lx/2 + cfg.lx*(a+0.5)/N, cfg.ly/2, -cfg.lz/2 + cfg.lz*(b+0.5)/N, camYawR, camPitchR, cx, cy, sc);
+            resCtx.beginPath(); resCtx.arc(p.sx, p.sy, cellR*0.85, 0, Math.PI*2);
+            resCtx.fillStyle = heatAppleCol(dXZ, 0.85); resCtx.fill();
+          }
+          const dYZ = latestResult.sliceYZ[b*N + a];
+          if (dYZ > 0.14) {
+            const p = projW(-cfg.lx/2, -cfg.ly/2 + cfg.ly*(a+0.5)/N, -cfg.lz/2 + cfg.lz*(b+0.5)/N, camYawR, camPitchR, cx, cy, sc);
+            resCtx.beginPath(); resCtx.arc(p.sx, p.sy, cellR*0.85, 0, Math.PI*2);
+            resCtx.fillStyle = heatAppleCol(dYZ, 0.85); resCtx.fill();
+          }
+        }
+      }
+    }
+
+    // Clean Apple CoM Pin + Plumbline
+    const cm = latestResult.comCm, oc = latestResult.oc;
+    const comX = oc[0] + cm[0]*0.65, comY = oc[1] + cm[1]*0.65, comZ = oc[2] + cm[2]*0.65;
+    const pCom = projW(comX, comY, comZ, camYawR, camPitchR, cx, cy, sc);
+    const pFlr = projW(comX, comY, -cfg.lz/2, camYawR, camPitchR, cx, cy, sc);
+    resCtx.setLineDash([4,4]); resCtx.beginPath(); resCtx.moveTo(pCom.sx,pCom.sy); resCtx.lineTo(pFlr.sx,pFlr.sy);
+    resCtx.strokeStyle='rgba(29,29,31,0.45)'; resCtx.lineWidth=1.4; resCtx.stroke(); resCtx.setLineDash([]);
+    resCtx.beginPath(); resCtx.arc(pCom.sx,pCom.sy,6.5,0,Math.PI*2);
+    resCtx.fillStyle='#FF3B30'; resCtx.fill();
+    resCtx.strokeStyle='#FFFFFF'; resCtx.lineWidth=2.2; resCtx.stroke();
+    resCtx.fillStyle='#1D1D1F'; resCtx.font='700 11px -apple-system, sans-serif'; resCtx.textAlign='center';
+    resCtx.fillText('重心', pCom.sx, pCom.sy-11);
+
+    for (let i=3;i<6;i++) drawGlass(sorted[i].w, false);
+  }
+
+  requestAnimationFrame(renderLoop);
+}
+
+showPage('pageHome');
+requestAnimationFrame(renderLoop);
+
+// ======================== NATIVE ANDROID 400Hz+ HARDWARE BRIDGE ========================
+(function() {
+  if (typeof window.NativeProbe === 'undefined' || !window.NativeProbe.isAvailable()) return;
+
+  try {
+    const savedFp = window.NativeProbe.readFile('fingerprints_v1.json');
+    if (savedFp) fpStore = JSON.parse(savedFp);
+    const savedCal = window.NativeProbe.readFile('calib_v1.txt');
+    if (savedCal && !isNaN(parseFloat(savedCal))) boxCfg.calib = parseFloat(savedCal);
+  } catch (_) {}
+
+  const origConfirmSave = window.confirmSaveFp;
+  window.confirmSaveFp = function() {
+    origConfirmSave();
+    try {
+      window.NativeProbe.saveFile('fingerprints_v1.json', JSON.stringify(fpStore));
+      window.NativeProbe.saveFile('calib_v1.txt', String(boxCfg.calib));
+    } catch (_) {}
+  };
+
+  const origDelFp = window.delFp;
+  window.delFp = function(id) {
+    origDelFp(id);
+    try { window.NativeProbe.saveFile('fingerprints_v1.json', JSON.stringify(fpStore)); } catch (_) {}
+  };
+
+  window.exportLibJson = function() {
+    window.NativeProbe.copyToClipboard(JSON.stringify(fpStore, null, 2));
+  };
+
+  window.resetCalib = function() {
+    boxCfg.calib = 1.0;
+    try { window.NativeProbe.saveFile('calib_v1.txt', '1.0'); } catch (_) {}
+    refreshLibUI();
+  };
+
+  window.startRealHardwareScan = function() {
+    readBoxConfig();
+    capturedSteps = [];
+    guideWallHits = [0,0,0,0,0,0];
+    guideWallDone = [false,false,false,false,false,false];
+    guideWallFlash = [0,0,0,0,0,0];
+    scanRunning = true;
+    showPage('pageScan');
+    curStepIdx = 0;
+    updateStepDots(0);
+    subPhase = 'WAIT_POSE';
+    alignProg = 0;
+    const st = STEPS[0];
+    document.getElementById('scanStepTitle').textContent = st.title;
+    document.getElementById('scanInstruction').textContent = st.flipText;
+    document.getElementById('scanWallStatus').textContent = '平贴【' + WALLS[st.probed].short + '】保持水平';
+    document.getElementById('alignBar').style.width = '0%';
+    window.NativeProbe.startStep(0);
+  };
+
+  window.abortScan = function() {
+    scanRunning = false;
+    window.NativeProbe.stopScan();
+    showPage('pageHome');
+  };
+
+  window.forceCompleteCurrentStep = function() {
+    if (scanRunning) window.NativeProbe.forceCompleteStep();
+  };
+
+  window.onNativePermissionDenied = function() {
+    scanRunning = false;
+    showPage('pageHome');
+  };
+
+  window.onNativeTelemetry = function(imuHz, aProg, shakeA, micPeak, rollDeg, pitchDeg) {
+    measuredHz = Math.round(imuHz);
+    alignProg = aProg;
+    liveRoll = rollDeg;
+    livePitch = pitchDeg;
+    document.getElementById('alignBar').style.width = Math.round(aProg * 100) + '%';
+    document.getElementById('scanHzBadge').textContent = 'IMU ' + measuredHz + ' Hz · 48 kHz 无损声振';
+    waveImu.shift(); waveImu.push(Math.max(-1, Math.min(1, shakeA / 18)));
+    waveMic.shift(); waveMic.push(Math.min(1, micPeak * 2.2));
+  };
+
+  window.onNativeSubPhase = function(stepIdx, phase, statusText) {
+    curStepIdx = stepIdx;
+    updateStepDots(stepIdx);
+    subPhase = phase;
+    const st = STEPS[stepIdx];
+    document.getElementById('scanStepTitle').textContent = st.title;
+    if (phase === 'WAIT_POSE') {
+      alignProg = 0;
+      document.getElementById('scanInstruction').textContent = st.flipText;
+      document.getElementById('scanWallStatus').textContent = '平贴【' + WALLS[st.probed].short + '】保持水平';
+    } else if (phase === 'SONAR') {
+      document.getElementById('scanInstruction').textContent = statusText || '已对齐 · 正在发射马达震动与声呐脉冲，请静止 1 秒';
+      document.getElementById('scanWallStatus').textContent = '声振耦合探测中…';
+    } else if (phase === 'SHAKE') {
+      document.getElementById('scanInstruction').textContent = st.shakeText;
+      document.getElementById('scanWallStatus').textContent = WALLS[st.neg].short + ' 0/3  ·  ' + WALLS[st.pos].short + ' 0/3';
+    }
+  };
+
+  window.onNativeWallHit = function(wallIdx, nHits, pHits) {
+    const st = STEPS[curStepIdx];
+    guideWallHits[st.neg] = nHits;
+    guideWallHits[st.pos] = pHits;
+    if (nHits >= 3) guideWallDone[st.neg] = true;
+    if (pHits >= 3) guideWallDone[st.pos] = true;
+    guideWallFlash[wallIdx] = 1.0;
+    document.getElementById('scanWallStatus').textContent =
+      WALLS[st.neg].short + ' ' + nHits + '/3  ·  ' + WALLS[st.pos].short + ' ' + pHits + '/3';
+  };
+
+  window.onNativeStepFinished = function(stepIdx, stepJsonStr) {
+    const raw = JSON.parse(stepJsonStr);
+    const st = STEPS[stepIdx];
+    guideWallDone[st.neg] = true;
+    guideWallDone[st.pos] = true;
+    capturedSteps.push({
+      step: st,
+      fs: raw.fs || 400,
+      imu: raw.imu || [],
+      audio: raw.audio || [],
+      probe: raw.probe
+    });
+    if (stepIdx < 2) {
+      window.NativeProbe.startStep(stepIdx + 1);
+    } else {
+      scanRunning = false;
+      displayResult(solveTomography(boxCfg, capturedSteps));
+    }
+  };
+
+  showPage('pageHome');
+})();
+
+</script>
+</body>
+</html>
